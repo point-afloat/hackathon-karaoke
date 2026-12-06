@@ -1,0 +1,11 @@
+{
+  "name": "@market/sim",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest",
+    "typecheck": "tsc --noEmit"
+  }
+}
