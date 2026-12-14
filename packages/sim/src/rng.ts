@@ -1,3 +1,5 @@
+import type { UUID } from "node:crypto";
+
 export function createRng(seed: number): () => number {
   let a = seed;
 
@@ -10,3 +12,12 @@ export function createRng(seed: number): () => number {
   };
 }
 
+
+// Deterministic v4-shaped UUID drawn from the rng, so ids replay with the seed.
+export function createId(rng: () => number): UUID {
+  const bytes = Array.from({ length: 16 }, () => Math.floor(rng() * 256));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const h = bytes.map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}

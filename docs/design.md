@@ -13,7 +13,7 @@ Over the day there will be a number of random events (everything is logged to ma
 
 Players earn some kind of currency which they can use to upgrade the market/stalls or buy accessories.
 
-Stalls attract visitors. Visitors are more satisfied with a market that's well managed and in turn attract more visitors. Stalls spawn tasks and can have some kind of interactive element such as a mini-game. One stall is lead by la Befana. Players can asks for hints on their brief. The hints are not very useful and kinda cryptic and come with a chance of new mandatory random feature creep. La Befana is hooked to a llm (Mistral).
+Stalls attract visitors. Visitors are more satisfied with a market that's well managed and in turn attract more visitors. Stalls spawn tasks and can have some kind of interactive element such as a mini-game. One stall, the fortune teller's tent, is led by la Befana's daughter. La Befana herself comes to the market when it opens and tells everyone to get their surprises (their secret briefs). Players can asks for hints on their brief. The hints are not very useful and kinda cryptic and come with a chance of new mandatory random feature creep. La Befana is hooked to a llm (Mistral).
 
 
 

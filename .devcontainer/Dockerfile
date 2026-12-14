@@ -20,6 +20,3 @@ RUN arch="$(dpkg --print-architecture)"; \
     case "$arch" in amd64) la=x86_64;; arm64) la=arm64;; esac; \
     curl -fsSL "https://github.com/jesseduffield/lazygit/releases/download/v${LAZYGIT_VERSION}/lazygit_${LAZYGIT_VERSION}_Linux_${la}.tar.gz" \
     | tar -xz -C /usr/local/bin lazygit
-
-# Formatter used by conform.nvim for ts/js/json/css/html.
-RUN npm install -g prettier@3.10.2

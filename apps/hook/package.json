@@ -1,0 +1,9 @@
+{
+  "name": "@market/hook",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "vitest",
+    "typecheck": "tsc --noEmit"
+  }
+}
