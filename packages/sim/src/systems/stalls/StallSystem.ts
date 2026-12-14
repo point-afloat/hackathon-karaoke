@@ -1,40 +1,61 @@
 import type { SimContext } from "../../types/SimContext";
 import type { SimTask } from "../../types/simtask";
 import type { Stall } from "../../types/stall";
+import { POLISH_FACTOR, POLISH_TICKS, REFILL_CHUNK } from "../../types/taskKinds";
+
+// How much stock one visitor buys from a stall in a tick, at the stall's share. Small, so a
+// stall lasts a long while: one stall with 10 visitors takes about a quarter hour to empty.
+export const SALE_PER_VISITOR = 0.0105;
 
 export class StallSystem {
 
 
 
 
-  private demand(stall: Stall) {
-    return stall.baseAttractiveness;
-  }
-
-  private computeStock(visitors: number, stall: Stall): number {
-
-    return stall.stock - Math.min(stall.stock, Math.round(visitors * this.demand(stall)));
+  // Base attractiveness times the factors of the modifiers that are active at the tick.
+  private effectiveAttractiveness(stall: Stall, tick: number): number {
+    return stall.modifiers
+      .filter((m) => m.expiresAtTick > tick)
+      .reduce((value, m) => value * m.factor, stall.baseAttractiveness);
   }
 
   updateStalls(simContext: SimContext): Stall[] {
-    return simContext.state.Stalls.map(stall => {
+    const { tick, state } = simContext;
+    const effective = state.Stalls.map((stall) => this.effectiveAttractiveness(stall, tick));
+    const total = effective.reduce((sum, value) => sum + value, 0);
 
-      return { ...stall, stock: this.computeStock(simContext.state.visitors, stall) };
-
-    })
+    return state.Stalls.map((stall, i) => {
+      // a stall's share of the visitors: the shares of all stalls add up to 1
+      const share = total > 0 ? effective[i]! / total : 0;
+      const sold = state.visitors * share * SALE_PER_VISITOR;
+      return {
+        ...stall,
+        stock: stall.stock - Math.min(stall.stock, sold),
+        // keep only what is still active in the next tick
+        modifiers: stall.modifiers.filter((m) => m.expiresAtTick > tick + 1),
+      };
+    });
   }
 
-  // Finished refill tasks put the stall back to full stock.
+  // Each finished refill adds one chunk to its stall, never above the maximum.
   applyRefills(stalls: Stall[], finished: SimTask[]): Stall[] {
-    const refilled = new Set(
-      finished.filter((t) => t.type === "refill").map((t) => t.stallId),
-    );
-    return stalls.map((s) =>
-      refilled.has(s.id) ? { ...s, stock: s.maxStock } : s,
-    );
+    const chunks = new Map<string, number>();
+    for (const t of finished) {
+      if (t.type === "refill" && t.stallId) chunks.set(t.stallId, (chunks.get(t.stallId) ?? 0) + 1);
+    }
+    return stalls.map((s) => {
+      const n = chunks.get(s.id);
+      return n ? { ...s, stock: Math.min(s.maxStock, s.stock + n * REFILL_CHUNK) } : s;
+    });
   }
 
-
-
+  // A finished polish gives its stall a modifier for a while, like a cozy boost.
+  applyPolish(stalls: Stall[], finished: SimTask[], tick: number): Stall[] {
+    const polished = new Set(finished.filter((t) => t.type === "polish_stall").map((t) => t.stallId));
+    return stalls.map((s) =>
+      polished.has(s.id)
+        ? { ...s, modifiers: [...s.modifiers, { factor: POLISH_FACTOR, expiresAtTick: tick + POLISH_TICKS }] }
+        : s,
+    );
+  }
 }
-

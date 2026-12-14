@@ -1,0 +1,15 @@
+# nothing secret or local goes into the image
+.git
+.gitignore
+.devcontainer
+.claude
+openspec
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/dist
+**/out
+**/*.db
+**/*.jsonl
+**/*.log

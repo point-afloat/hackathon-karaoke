@@ -1,0 +1,47 @@
+schema: spec-driven
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+context: |
+  The finished day is replayed for the players as a memory, by playing back
+  recorded frames. Replay does not re-run the sim, and full seed determinism is
+  NOT required.
+  - Each tick is recorded as a frame (the state after the tick plus the events,
+    created tasks and finished tasks of that tick) through a SimRecorder. What
+    is stored can change later; the tick record emitted by the sim is the seam.
+  - Anything that matters to the replay must be in a frame or in the tick
+    record: events leave SimState once their effect ends, so they cannot be
+    recovered from the state alone. New inputs (Claude hooks such as worker
+    joined or left, player priorities, LLM output from Befana) are added to the
+    tick record when they exist.
+  - State transitions are pure: a tick returns a new SimState and never mutates
+    its input, because recorded frames hold references to earlier states.
+  - A recorded day must stay valid when game rules change later, so a viewer
+    must not need the sim code to play it back.
+  - The seeded rng (createRng, createId) may be used where convenient, for
+    example in tests, but it is not a requirement.
+  - Design intent lives in docs/design.md. Do not contradict it without saying so.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+rules:
+  proposal:
+    - Always state what is out of scope
+    - Say how the change affects what is recorded per tick and the replay of a finished day, or state that it does not
+  tasks:
+    - Keep each task small enough to review on its own
+    - Name the check that verifies each task (the command and what it should show)
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+operations:
+  apply:
+    guidance:
+      - Run `pnpm typecheck` and `pnpm test`; vitest alone does not check types
+      - Do not commit; the user reviews and commits to git
+  archive:
+    guidance:
+      - Summarize the archive outcome before finishing

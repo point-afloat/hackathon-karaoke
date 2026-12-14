@@ -1,0 +1,85 @@
+{
+ "factor": 0.5,
+ "images": {
+  "icon_snowflake": {
+   "w": 70,
+   "h": 62
+  },
+  "icon_briefcase": {
+   "w": 69,
+   "h": 62
+  },
+  "icon_star": {
+   "w": 69,
+   "h": 62
+  },
+  "icon_gear": {
+   "w": 69,
+   "h": 62
+  },
+  "icon_coin": {
+   "w": 68,
+   "h": 62
+  },
+  "clock_plate": {
+   "w": 189,
+   "h": 74
+  },
+  "title_plate": {
+   "w": 490,
+   "h": 75
+  },
+  "laurel_left": {
+   "w": 61,
+   "h": 75
+  },
+  "laurel_right": {
+   "w": 64,
+   "h": 75
+  },
+  "message_box": {
+   "w": 565,
+   "h": 114
+  },
+  "frame_round": {
+   "w": 131,
+   "h": 132
+  },
+  "frame_square": {
+   "w": 114,
+   "h": 117
+  },
+  "tile_snowflake": {
+   "w": 98,
+   "h": 90
+  },
+  "tile_briefcase": {
+   "w": 97,
+   "h": 90
+  },
+  "tile_star": {
+   "w": 97,
+   "h": 90
+  },
+  "tile_gear": {
+   "w": 97,
+   "h": 90
+  },
+  "tile_coin": {
+   "w": 96,
+   "h": 90
+  },
+  "tile_star_lit": {
+   "w": 96,
+   "h": 90
+  },
+  "tile_star_dim": {
+   "w": 98,
+   "h": 90
+  },
+  "signin": {
+   "w": 800,
+   "h": 1067
+  }
+ }
+}

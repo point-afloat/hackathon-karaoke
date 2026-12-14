@@ -1,0 +1,87 @@
+{
+  "version": 4,
+  "drawRule": "Pick 1 service, 1 item, 1 verb, 1 tech constraint and 2 absurd constraints, each from a seeded RNG. Reroll if two absurd constraints are the same.",
+  "hostingRules": [
+    "Every app is one Docker container with one public port, deployed as its own service on the shared Sliplane server (2 vCPU, 2 GB RAM).",
+    "Stay light: about 256 MB RAM, starts in seconds, no GPU or local models; Claude only through the API.",
+    "Secrets such as API keys and the admin password come from environment variables.",
+    "Data that must survive restarts goes in SQLite on a Sliplane volume.",
+    "The app must allow framing by the market's domain, because it is shown inside a stall at the openings; the app itself never talks to the market.",
+    "Everything must work for a presenter who has never seen the app, screen-sharing a desktop browser, while the audience can open the public URL themselves."
+  ],
+  "template": "Problem: people need to {verb} {item}, and nobody has done for this what {service} did for its world. Constraints: {tech}; {absurd1}; {absurd2}.",
+  "stitchPrompt": "You turn random ingredients into an open hackathon problem statement. Describe a problem, never a solution: who has it, what is frustrating about it, and why it matters (playfully). Do not describe an app, features, screens, buttons, or how it works; the participant decides what to build. Use the item and the verb as the need (people need to {verb} {item}) and the service only as an analogy or a hint (e.g. 'what {service} did for X, nobody has done for this'), never as the thing to copy. Set it in the everyday world (home, office, city, the internet); never mention the hackathon's Christmas market, its stalls, characters, currency, or story. The three constraints are fixed: restate them as short, clear requirements without changing their meaning, and do not add any others. The problem must be solvable by one person with AI coding agents in about 5 hours, within the hosting rules (one light container on Sliplane, demoable in a desktop browser). Return JSON: title (max 6 words, names the problem, not a product), problem (2-3 sentences), question (one 'How might we ...?' question), constraints (the 3 requirements), riddle (max 20 words, hints at the problem without naming the service, item or verb; the only text shown in the market). Workplace-friendly, no jokes about nationalities.",
+  "services": [
+    "Uber", "Tinder", "Airbnb", "Spotify", "Netflix", "Duolingo", "Strava", "Tripadvisor", "LinkedIn", "Google Maps",
+    "Doodle", "Shazam", "Wikipedia", "eBay", "Booking.com", "Instagram", "TikTok", "Pinterest", "Slack", "Zoom",
+    "Kickstarter", "Deliveroo", "Headspace", "Trello", "Wordle", "Waze", "Calendly", "Glassdoor", "Rotten Tomatoes", "Etsy",
+    "Vinted", "Too Good To Go", "BlaBlaCar", "Couchsurfing", "Ticketmaster", "Twitch", "Goodreads", "Letterboxd", "PayPal", "Google Translate"
+  ],
+  "items": [
+    "gingerbread hearts", "mugs of Glühwein", "Räuchermännchen", "bûches de Noël", "panettoni", "Befana's brooms", "glass baubles", "glasses of mint tea", "lanterns", "snow globes",
+    "lost mittens", "roasted chestnuts", "sugared almonds", "nutcrackers", "advent calendar doors", "single socks", "houseplants", "rubber ducks", "office chairs", "staplers",
+    "umbrellas", "leftover pizza slices", "USB sticks", "garden gnomes", "pigeons", "shopping trolleys", "traffic cones", "coffee machines", "sourdough starters", "tangled fairy lights",
+    "paper clips", "cacti", "lost keys", "bicycle bells", "teabags", "couch cushions", "cardboard boxes", "snowmen", "Christmas pyramids", "santons"
+  ],
+  "verbs": [
+    "adopt", "negotiate with", "apologize to", "insure", "rate", "interview", "train", "swap", "auction", "mentor",
+    "date", "rent out", "track", "coach", "translate", "compose songs for", "write farewell speeches for", "queue for", "pamper", "nominate",
+    "certify", "recruit", "fact-check", "crowdfund", "babysit", "carpool with", "gossip about", "review", "schedule meetings with", "matchmake",
+    "rescue", "decorate", "tuck in", "quiz", "meditate with", "retire", "knight", "haggle over", "throw parties for", "write horoscopes for"
+  ],
+  "constraints": {
+    "tech": [
+      "the audience must be able to join from their own browsers during the demo",
+      "must show a QR code that opens the app on a phone",
+      "must sync something live between all open browsers",
+      "must handle two people changing the same thing at once",
+      "must show a live count of everyone using it right now",
+      "must keep its data across restarts",
+      "must give every result its own shareable link",
+      "must offer a small JSON API that the presenter calls live",
+      "must offer undo for everything",
+      "must get structured JSON from Claude and render it",
+      "must let Claude call at least one tool on the server",
+      "must stream Claude's answer word by word",
+      "must render an image on the server",
+      "must show a preview card when its link is pasted into Teams",
+      "must update a page without reloading",
+      "must run a job on the server every minute",
+      "must use a free public API that needs no key",
+      "must have a password-protected admin page",
+      "must accept a file upload and do something with it",
+      "must export something as a downloadable file",
+      "must keep all its state in the URL",
+      "must use drag and drop as the only interaction",
+      "must be fully usable by keyboard alone",
+      "must make a CSS animation its centerpiece"
+    ],
+    "absurd": [
+      "must sigh audibly when nobody is watching",
+      "must apologize before every action",
+      "every button is shy and dodges the first click",
+      "must answer only in rhymes",
+      "the progress bar must go backwards once",
+      "must greet users in French, Italian, Arabic and German",
+      "must have a dramatic narrator",
+      "must include terms and conditions nobody can finish",
+      "dark mode must be candlelight",
+      "must celebrate every click with confetti",
+      "must take a one-minute break every hour",
+      "the mascot must be having an existential crisis",
+      "complaints must be forwarded to an imaginary manager",
+      "must hide exactly one easter egg the presenter has to find",
+      "must ask the item for consent first",
+      "all prices must be in an invented currency",
+      "must use one font size: huge",
+      "must have a panic button",
+      "must have a leaderboard nobody asked for",
+      "must compliment the user excessively",
+      "must have a 1990s guestbook",
+      "must speak like a pompous town crier",
+      "onboarding must be longer than the app",
+      "must have a loyalty card with absurd rewards",
+      "must play elevator music while thinking"
+    ]
+  }
+}

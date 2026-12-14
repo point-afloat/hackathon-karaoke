@@ -1,0 +1,10 @@
+{
+  "name": "@market/server",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "vitest",
+    "typecheck": "tsc --noEmit",
+    "start": "node --env-file-if-exists=.env --import tsx src/main.ts"
+  }
+}
