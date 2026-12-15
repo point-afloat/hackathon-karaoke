@@ -349,6 +349,20 @@ function paintSurprise(view: SurpriseView): void {
     });
   });
   box.append(button);
+  if (view.kind === "taken" && view.rerollsLeft !== undefined) {
+    // the surprise can be swapped right here, while she is still handing them out (the server refuses it after she has left)
+    const again = document.createElement("button");
+    again.type = "button";
+    again.textContent = `Draw another (${view.rerollsLeft} left)`;
+    again.addEventListener("click", () => {
+      paintSurprise(surpriseDrawing());
+      void rerollMyBrief((url, init) => fetch(url, init)).then((brief) => {
+        paintSurprise(brief ? surpriseTaken(brief) : surpriseFailed());
+        void showBriefs(true);
+      });
+    });
+    box.append(again);
+  }
 }
 
 // Whether a click at p is on La Befana and takes the surprise: she is handing out the surprises (after all her calls) and this player has not taken theirs.

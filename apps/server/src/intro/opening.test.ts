@@ -156,7 +156,7 @@ describe("SKIP_INTRO", () => {
 });
 
 describe("drawing a brief again", () => {
-  it("is possible only while La Befana hands the surprises out", async () => {
+  it("is possible from the first opening of the brief, until La Befana leaves", async () => {
     const { signIn, post, state, tick } = await start();
     const alice = await signIn("alice");
     const bob = await signIn("bob");
@@ -166,11 +166,9 @@ describe("drawing a brief again", () => {
     await post("/api/ready", bob);
     tick(5);
     await post("/api/brief", alice);
-    expect(await reroll(alice)).toBe(409); // she is still walking in and calling
-    expect(await left(alice)).toBe(0);
+    expect(await left(alice)).toBeGreaterThan(0); // open at once with the first brief
+    expect(await reroll(alice)).toBe(200);
     tick(30);
-    expect(await left(alice)).toBeGreaterThan(0);
-    expect(await reroll(alice)).toBe(200); // tick 30 has passed
     await post("/api/brief", bob);
     tick(3);
     expect((await state(alice)).market?.open).toBe(true); // everyone has theirs: she leaves

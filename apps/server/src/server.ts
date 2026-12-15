@@ -24,7 +24,7 @@ import { createPurchaseRoutes } from "./purchase/routes";
 import { PlayerRegistry } from "./players";
 import { parseDebugAction } from "./debugActions";
 import { createReadyRoutes } from "./ready/routes";
-import { BEFANA_MIN_TICKS, createPhases } from "./intro/phases";
+import { createPhases } from "./intro/phases";
 import { createStripesRoutes } from "./stripes/routes";
 import { createJoinRoutes, type JoinLimits } from "./join/routes";
 import { DEFAULT_TREE_SETTINGS, type TreeSettings } from "./treeSettings";
@@ -227,10 +227,10 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
     return false;
   };
 
-  // A brief can be drawn again only while La Befana hands the surprises out: from tick BEFANA_MIN_TICKS after she arrived until she is sent away.
+  // A brief can be drawn again only while La Befana hands the surprises out: from the moment she is on the plaza until she is sent away (the brief itself can be taken from tick BEFANA_MIN_TICKS).
   // A day with no opening to wait for (no sign-in wait, SKIP_INTRO) has no handout, so there the draw stays open.
   const handingOut = (s: SimState): boolean =>
-    s.befana !== undefined ? s.befana.endTick === undefined && s.tick - s.befana.startTick >= BEFANA_MIN_TICKS : s.market === undefined || (s.market.open && (s.market.openedTick ?? 0) === 0); // opened at tick 0: SKIP_INTRO
+    s.befana !== undefined ? s.befana.endTick === undefined : s.market === undefined || (s.market.open && (s.market.openedTick ?? 0) === 0); // opened at tick 0: SKIP_INTRO
 
   // who has asked La Befana for their surprise in this opening (a player with a brief from an earlier day still has to come to her)
   const tookSurprise = new Set<number>();

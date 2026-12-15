@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { MyBrief } from "./briefs.js";
 import { befanaHint, chainFor, nextStep, withCustomising, surpriseDrawing, surpriseFailed, surpriseOffer, surpriseTaken } from "./surprise.js";
 
 const ctx = (extra: Partial<Parameters<typeof nextStep>[1]> = {}) => ({ waiting: false, marketOpen: true, ...extra });
@@ -60,5 +61,13 @@ describe("the drawing view", () => {
     expect(view.kind).toBe("drawing");
     expect(view.text).toContain("rummages");
     expect("button" in view).toBe(false);
+  });
+});
+
+describe("the surprise panel", () => {
+  it("offers to draw another while there are re-rolls left, and not when there are none", () => {
+    const pool: MyBrief = { kind: "pool", title: "t", tagline: "g", constraint: "c", hostingRules: [], rerollsLeft: 3, hints: [], riddle: "r" };
+    expect(surpriseTaken(pool)).toMatchObject({ kind: "taken", rerollsLeft: 3 });
+    expect(surpriseTaken({ ...pool, rerollsLeft: 0 })).not.toHaveProperty("rerollsLeft");
   });
 });

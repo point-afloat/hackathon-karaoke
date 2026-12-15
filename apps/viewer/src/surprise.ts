@@ -33,11 +33,11 @@ export const chainFor = (hasBrief: boolean, needsElf: boolean): Chain => ({ surp
 export type SurpriseView =
   | { kind: "offer"; text: string; button: string }
   | { kind: "drawing"; text: string }
-  | { kind: "taken"; text: string; lines: { label: string; value: string }[]; button: string }
+  | { kind: "taken"; text: string; lines: { label: string; value: string }[]; button: string; rerollsLeft?: number }
   | { kind: "failed"; text: string; button: string };
 
 export const surpriseOffer = (): SurpriseView => ({ kind: "offer", text: "Come closer, little elf! La Befana has something just for you, and only for you.", button: "Take my surprise" });
-export const surpriseTaken = (brief: MyBrief): SurpriseView => ({ kind: "taken", text: "There it is. Keep it secret, keep it safe! You can read it again any time with the briefcase button at the top.", lines: briefLines(brief), button: "Continue" });
+export const surpriseTaken = (brief: MyBrief): SurpriseView => ({ kind: "taken", text: "There it is. Keep it secret, keep it safe! You can read it again any time with the briefcase button at the top.", lines: briefLines(brief), button: "Continue", ...(brief.kind === "pool" && brief.rerollsLeft > 0 ? { rerollsLeft: brief.rerollsLeft } : {}) });
 // While the draw runs (the server may wait for Mistral): her words and a moving sign, no button.
 export const surpriseDrawing = (): SurpriseView => ({ kind: "drawing", text: "La Befana rummages in her bag ..." });
 export const surpriseFailed = (): SurpriseView => ({ kind: "failed", text: "The bag is stuck. Try again in a moment, or take your surprise later in the brief panel.", button: "Try again" });
