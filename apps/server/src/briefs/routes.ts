@@ -62,10 +62,12 @@ export function createBriefRoutes(options: BriefOptions & { sessionOf: (req: Inc
 
   const toPick = (pair: { brief: PoolBrief; constraint: string }): PoolPick => ({ kind: "pool", id: pair.brief.id, title: pair.brief.title, tagline: pair.brief.tagline, constraint: pair.constraint });
 
-  // The riddle is written after the brief is stored, so a slow Mistral never holds a place in the draw.
-  async function writeAndKeep(userId: number, pick: PoolPick): Promise<void> {
-    const riddle = await writeRiddle({ id: pick.id, title: pick.title, tagline: pick.tagline });
-    store.setRiddle(userId, pick.id, riddle);
+  // The riddle is written after the brief is stored and the answer is sent, so a slow Mistral never holds the player or a place in
+  // the draw: the generic riddle stands until the written one replaces it (the public list shows it from then on).
+  function writeAndKeep(userId: number, pick: PoolPick): void {
+    void writeRiddle({ id: pick.id, title: pick.title, tagline: pick.tagline })
+      .then((riddle) => store.setRiddle(userId, pick.id, riddle))
+      .catch(() => {}); // a failed write keeps the generic riddle
   }
 
   return {
@@ -93,7 +95,7 @@ export function createBriefRoutes(options: BriefOptions & { sessionOf: (req: Inc
         if (used >= maxRerolls) return send(res, 409, { error: "no re-rolls left" });
         const pick = toPick(drawPair({ briefs: current.briefs, constraints: current.constraints }, store.held(session.id), seed, session.id, used + 1, { briefId: stored.brief.id, constraint: stored.brief.constraint }));
         store.replace(session.id, pick, genericRiddle(pick), used + 1);
-        await writeAndKeep(session.id, pick);
+        writeAndKeep(session.id, pick);
         return send(res, 200, view(store.get(session.id)!));
       }
 
@@ -103,7 +105,7 @@ export function createBriefRoutes(options: BriefOptions & { sessionOf: (req: Inc
       if (store.get(session.id)) return send(res, 200, view(store.get(session.id)!)); // a simultaneous draw won
       const pick = toPick(drawPair({ briefs: current.briefs, constraints: current.constraints }, store.held(), seed, session.id, 0));
       const saved = store.save({ userId: session.id, login: session.login, brief: pick, riddle: genericRiddle(pick), drawnAt: now(), rerolls: 0 });
-      await writeAndKeep(session.id, pick);
+      writeAndKeep(session.id, pick);
       send(res, JSON.stringify(saved.brief) === JSON.stringify(pick) ? 201 : 200, view(store.get(session.id)!));
     },
   };

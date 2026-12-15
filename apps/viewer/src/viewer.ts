@@ -11,7 +11,7 @@ import { Befana, hitBefana, type BefanaFigure } from "./befana.js";
 import { Musicians } from "./musician.js";
 import { SIGHTING_SECONDS, foundLine, stripesSighting } from "./sighting.js";
 import { FoundStripes, hitStripes } from "./stripesFound.js";
-import { befanaHint, chainFor, nextStep, withCustomising, surpriseFailed, surpriseOffer, surpriseTaken, type Chain, type SurpriseView } from "./surprise.js";
+import { befanaHint, chainFor, nextStep, withCustomising, surpriseDrawing, surpriseFailed, surpriseOffer, surpriseTaken, type Chain, type SurpriseView } from "./surprise.js";
 import { PREVIEW_STEPS, previewTree, treeSettingsOf } from "./treeLights.js";
 import { CHOIR_AUDIENCE, CHOIR_STANDOFF, Crowd, Facings, HEIGHT, TENT, WIDTH, Walkers, stallAt, type Point } from "./layout.js";
 import { LiveFeed, type Snapshot } from "./live.js";
@@ -287,6 +287,24 @@ function stepChain(): void {
   } else if (step === "done") chain = undefined;
 }
 
+// A line with the moving sign, for the brief panel.
+function busyLine(text: string): HTMLElement {
+  const line = document.createElement("p");
+  line.className = "busy-line";
+  line.append(busySign(), ` ${text}`);
+  return line;
+}
+
+// A moving sign for something that takes a moment (three dots that pulse), for a screen reader a status line.
+function busySign(): HTMLElement {
+  const sign = document.createElement("div");
+  sign.className = "busy";
+  sign.setAttribute("role", "status");
+  sign.setAttribute("aria-label", "Working on it");
+  for (let i = 0; i < 3; i++) sign.append(document.createElement("span"));
+  return sign;
+}
+
 // La Befana's panel: her words and one button; the brief is shown here to its owner only and is not kept anywhere else.
 function paintSurprise(view: SurpriseView): void {
   const box = el("surprise");
@@ -294,6 +312,10 @@ function paintSurprise(view: SurpriseView): void {
   const text = document.createElement("p");
   text.textContent = view.text;
   box.append(text);
+  if (view.kind === "drawing") {
+    box.append(busySign());
+    return;
+  }
   if (view.kind === "taken") {
     const list = document.createElement("dl");
     for (const line of view.lines) {
@@ -313,7 +335,7 @@ function paintSurprise(view: SurpriseView): void {
       panels?.close();
       return;
     }
-    button.disabled = true;
+    paintSurprise(surpriseDrawing());
     void drawMyBrief((url, init) => fetch(url, init)).then((brief) => {
       paintSurprise(brief ? surpriseTaken(brief) : surpriseFailed());
       if (brief) {
@@ -1142,7 +1164,7 @@ async function showBriefs(signedIn: boolean): Promise<void> {
     button.type = "button";
     button.textContent = "Draw my secret brief";
     button.addEventListener("click", () => {
-      button.disabled = true;
+      button.replaceWith(busyLine("Drawing your brief ..."));
       void drawMyBrief((url, init) => fetch(url, init)).then((brief) => {
         if (brief) briefTaken();
         return showBriefs(true);
@@ -1164,7 +1186,7 @@ async function showBriefs(signedIn: boolean): Promise<void> {
       again.type = "button";
       again.textContent = `Draw another (${state.mine.rerollsLeft} left)`;
       again.addEventListener("click", () => {
-        again.disabled = true;
+        again.replaceWith(busyLine("Drawing another brief ..."));
         void rerollMyBrief((url, init) => fetch(url, init)).then(() => showBriefs(true));
       });
       box.append(again);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { befanaHint, chainFor, nextStep, withCustomising, surpriseFailed, surpriseOffer, surpriseTaken } from "./surprise.js";
+import { befanaHint, chainFor, nextStep, withCustomising, surpriseDrawing, surpriseFailed, surpriseOffer, surpriseTaken } from "./surprise.js";
 
 const ctx = (extra: Partial<Parameters<typeof nextStep>[1]> = {}) => ({ waiting: false, marketOpen: true, ...extra });
 
@@ -51,5 +51,14 @@ describe("the surprise panel", () => {
     expect(taken.kind).toBe("taken");
     expect(taken.kind === "taken" && taken.lines.map((l) => l.value)).toContain("Dragon hats");
     expect(surpriseFailed().kind).toBe("failed");
+  });
+});
+
+describe("the drawing view", () => {
+  it("says La Befana is rummaging and has no button, so the draw cannot be started twice", () => {
+    const view = surpriseDrawing();
+    expect(view.kind).toBe("drawing");
+    expect(view.text).toContain("rummages");
+    expect("button" in view).toBe(false);
   });
 });

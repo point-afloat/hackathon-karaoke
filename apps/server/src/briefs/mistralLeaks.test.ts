@@ -52,6 +52,7 @@ describe("the Mistral token stays secret", () => {
         const cookie = cb.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE}=`))!.split(";")[0]!;
         const draw = await fetch(`${s.url}/api/brief`, { method: "POST", headers: { cookie } });
         expect(draw.status).toBe(201); // a failing Mistral never blocks the draw
+        for (let i = 0; i < 200 && !logged.some((x) => x.includes("generic riddle")); i++) await new Promise((r) => setTimeout(r, 10)); // the riddle is written after the answer
         const outputs = [
           JSON.stringify([...draw.headers.entries()]),
           await draw.text(),

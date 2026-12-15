@@ -52,6 +52,12 @@ async function signIn(s: Started, login: string): Promise<string> {
   return cookie.split(";")[0]!;
 }
 
+// The riddle is written after the answer: wait until the condition holds.
+async function until(check: () => boolean): Promise<void> {
+  for (let i = 0; i < 200 && !check(); i++) await new Promise((r) => setTimeout(r, 10));
+  expect(check()).toBe(true);
+}
+
 const draw = (s: Started, cookie?: string, headers: Record<string, string> = {}) =>
   fetch(`${s.url}/api/brief`, { method: "POST", headers: { ...(cookie ? { cookie } : {}), ...headers } });
 const mine = (s: Started, cookie?: string) => fetch(`${s.url}/api/brief`, { headers: cookie ? { cookie } : {} });
@@ -160,9 +166,10 @@ describe("the riddle writer of the draw", () => {
     const seen: any[] = [];
     const s = await startWith(async (b) => { seen.push(b); return "A riddle from somewhere else"; });
     const body = (await (await draw(s, await signIn(s, "alice"))).json()) as any;
-    expect(body.riddle).toBe("A riddle from somewhere else");
+    await until(() => store!.riddles()[0]?.riddle === "A riddle from somewhere else");
     expect(Object.keys(seen[0]).sort()).toEqual(["id", "tagline", "title"]);
     expect(seen[0].title).toBe(body.brief.title);
+    expect(((await (await mine(s, await signIn(s, "alice"))).json()) as any).riddle).toBe("A riddle from somewhere else");
     expect(store!.riddles()).toEqual([{ login: "alice", riddle: "A riddle from somewhere else" }]);
   });
 
@@ -198,10 +205,15 @@ describe("the riddle writer of the draw", () => {
     expect(x.brief.constraint).not.toBe(y.brief.constraint);
   });
 
-  it("keeps a generic riddle when the writer is slow to answer and the draw still works", async () => {
-    const s = await start({});
-    const body = (await (await draw(s, await signIn(s, "alice"))).json()) as any;
+  it("answers at once with a generic riddle while the writer is still working, and keeps it if the writer fails", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const s = await startWith(async () => { await gate; throw new Error("boom"); });
+    const body = (await (await draw(s, await signIn(s, "alice"))).json()) as any; // does not wait for the writer
     expect(body.riddle.length).toBeGreaterThan(10);
+    release();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(store!.get(11)!.riddle).toBe(body.riddle);
   });
 });
 
@@ -255,8 +267,8 @@ describe("drawing again", () => {
     const cookie = await signIn(s, "alice");
     await draw(s, cookie);
     const again = (await (await reroll(s, cookie)).json()) as any;
+    await until(() => store!.get(11)?.riddle === `A riddle number 2 for ${again.brief.id.length}`);
     expect(titles).toHaveLength(2);
-    expect(again.riddle).toBe(`A riddle number 2 for ${again.brief.id.length}`);
   });
 
   it("refuses a brief of an older shape", async () => {
