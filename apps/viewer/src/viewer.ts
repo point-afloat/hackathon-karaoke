@@ -248,6 +248,7 @@ function setupPanels(onOpen: (name: PanelName) => void = () => {}, onClose: (nam
 // the join guide follows the creator. One step at a time, each only when no panel is open; a step that does not apply is not in the chain.
 let currentPanel: PanelName | undefined;
 let chain: Chain | undefined;
+let holdsBrief = false; // the server has a brief for this player (seen in the bag or just taken), whatever the opening still asks of them
 let needsBrief = false; // this player has no brief yet: La Befana gets a hint and a click takes it
 let befanaPlace: Point | undefined; // where she stands now (while she is in the picture)
 let befanaCalling = false; // she stands at her place and calls: a click on her takes the surprise
@@ -263,6 +264,7 @@ function startChain(next: Chain, openCreator: () => void): void {
 
 // The player took their brief, from La Befana or from the brief panel: the hint goes.
 function briefTaken(): void {
+  holdsBrief = true;
   needsBrief = false;
   if (chain) chain = { ...chain, surprise: false };
 }
@@ -1254,6 +1256,8 @@ async function showBriefs(signedIn: boolean): Promise<void> {
   box.hidden = state.kind === "off";
   el("brief-empty").hidden = state.kind !== "off";
   if (state.kind === "off") return;
+  // a brief the server holds (also one drawn on an earlier day, or after the intro was skipped) is one the fortune teller can read
+  if (state.mine !== "can-draw" && state.mine !== "signed-out") holdsBrief = true;
 
   const title = (text: string): HTMLElement => {
     const h = document.createElement("h2");
@@ -1428,7 +1432,7 @@ function showHintPanel(show: boolean, view: TickView): void {
   findMyWorkerId();
   const worker = myWorkerId === undefined ? undefined : view.workers.find((w) => w.id === myWorkerId);
   const elf = worker ? { coins: Math.floor(worker.coins), hints: worker.hints ?? 0 } : undefined;
-  const offer = hintOffer(signedInNow, !needsBrief, elf, myHints?.price);
+  const offer = hintOffer(signedInNow, holdsBrief, elf, myHints?.price);
   box.hidden = offer === undefined;
   const signature = JSON.stringify([offer, hintBusy, hintNote, myHints?.hints, elf?.coins]);
   if (signature === hintShown) return;
