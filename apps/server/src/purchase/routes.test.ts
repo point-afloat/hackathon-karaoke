@@ -66,17 +66,17 @@ describe("POST /api/purchase", () => {
   });
 
   it("answers 401 without a session, 403 from another origin, 415 for a wrong type, and pushes nothing", async () => {
-    expect((await (await startRoute({ signedIn: false })).post({ stallId: S0, itemId: "red_scarf" })).status).toBe(401);
+    expect((await (await startRoute({ signedIn: false })).post({ stallId: S0, itemId: "candle_lantern" })).status).toBe(401);
     const r = await startRoute();
-    expect((await r.post({ stallId: S0, itemId: "red_scarf" }, { origin: "http://evil.example" })).status).toBe(403);
+    expect((await r.post({ stallId: S0, itemId: "candle_lantern" }, { origin: "http://evil.example" })).status).toBe(403);
     expect((await r.post("x", { "content-type": "text/plain" }, true)).status).toBe(415);
     expect(r.pushed).toEqual([]);
   });
 
   it("answers 429 with a retry hint past the rate limit", async () => {
     const r = await startRoute({ allowed: 1 });
-    expect((await r.post({ stallId: S0, itemId: "red_scarf" })).status).toBe(200);
-    const res = await r.post({ stallId: S0, itemId: "red_scarf" });
+    expect((await r.post({ stallId: S0, itemId: "candle_lantern" })).status).toBe(200);
+    const res = await r.post({ stallId: S0, itemId: "candle_lantern" });
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).toBe("3");
     expect(r.pushed).toHaveLength(1);
@@ -85,7 +85,7 @@ describe("POST /api/purchase", () => {
   it("answers 400 for a body that is not JSON or lacks the texts", async () => {
     const r = await startRoute();
     expect((await r.post("{nope", {}, true)).status).toBe(400);
-    for (const body of [[], null, {}, { stallId: S0 }, { stallId: 1, itemId: "red_scarf" }]) expect((await r.post(body)).status).toBe(400);
+    for (const body of [[], null, {}, { stallId: S0 }, { stallId: 1, itemId: "candle_lantern" }]) expect((await r.post(body)).status).toBe(400);
     expect(r.pushed).toEqual([]);
   });
 

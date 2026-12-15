@@ -29,11 +29,15 @@ export const GOODS: Goods = {
     { id: "green_hat", name: "Green hat", price: 3, kind: "cosmetic" },
     { id: "candle_lantern", name: "Candle lantern", price: 3, kind: "cosmetic" },
   ],
-  // Stall number i offers shelf i modulo the number of shelves.
+  // Stall number i offers shelf i modulo the number of shelves. The six shelves follow the six stalls of the market in the order of their
+  // names in the viewer (Mulled Wine, Gifts & Stars, Bakery, Wood & Toys, Stars & Books, Cheese), so a stall sells what it looks like it sells.
   shelves: [
-    ["mulled_wine", "red_scarf"],
-    ["roasted_almonds", "green_hat"],
     ["mulled_wine", "candle_lantern"],
+    ["red_scarf", "green_hat"],
+    ["roasted_almonds"],
+    ["candle_lantern", "green_hat"],
+    ["red_scarf"],
+    ["roasted_almonds", "red_scarf"],
   ],
 };
 
