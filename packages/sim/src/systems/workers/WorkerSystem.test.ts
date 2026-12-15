@@ -109,6 +109,22 @@ describe("WorkerSystem: treats", () => {
   });
 });
 
+describe("WorkerSystem: sluggish workers", () => {
+  const system = new WorkerSystem();
+  const left = (worker: WorkerElf) => system.makeWork(ctx([worker], [task(T1, { assignee: A, ticksToFinish: 4 })])).tasks[0]!.ticksToFinish;
+
+  it("gets half a tick of work done while sluggish, and a full one when the effect has ended", () => {
+    expect(left({ id: A, sluggishUntilTick: 10 })).toBe(3.5);
+    expect(left({ id: A, sluggishUntilTick: 10, sluggishFactor: 0.25 })).toBe(3.75);
+    expect(left({ id: A, sluggishUntilTick: 1 })).toBe(3); // the context's tick is 1: over
+  });
+  it("cancels with a treat, and only slows the sluggish worker's own task", () => {
+    expect(left({ id: A, sluggishUntilTick: 10, treatUntilTick: 10 })).toBe(3);
+    const result = system.makeWork(ctx([{ id: A, sluggishUntilTick: 10 }, { id: B }], [task(T1, { assignee: A, ticksToFinish: 4 }), task(T2, { assignee: B, ticksToFinish: 4 })]));
+    expect(result.tasks.map((t) => t.ticksToFinish)).toEqual([3.5, 3]);
+  });
+});
+
 describe("WorkerSystem: refills and levels", () => {
   const system = new WorkerSystem();
   const done = (assignee: UUID, id: UUID = T1) => task(id, { assignee, ticksToFinish: 0 });

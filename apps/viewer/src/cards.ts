@@ -21,6 +21,7 @@ export type Card = {
   elf: Avatar | undefined; // the picture on the card is this elf's head (the default elf when undefined)
   subtitle: string;
   active: boolean; // working right now: the green dot
+  coins: number; // what the elf can spend at the stalls
 };
 
 export const MAX_CARDS = 8;
@@ -49,6 +50,7 @@ export function cardsOf(view: TickView, players: readonly PlayerInfo[]): Card[] 
       elf: player?.elf,
       subtitle: subtitleFor(w.status, taskOf.get(w.id)),
       active: w.status === "busy",
+      coins: Math.floor(w.coins),
     };
   });
 }

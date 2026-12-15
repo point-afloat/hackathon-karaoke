@@ -1,0 +1,118 @@
+import type { UUID } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { inputsToEvents } from "../input/inputsToEvents";
+import { nextSimState } from "../loop";
+import type { SimState } from "../types/simstate";
+import type { Stall } from "../types/stall";
+import type { WorkerElf } from "../types/Worker";
+import { GOODS, checkGoods, shelfOf, whyNot, type Goods } from "./goods";
+
+const A: UUID = "aaaa0000-0000-4000-8000-00000000000a";
+const S0: UUID = "5555aaaa-0000-4000-8000-000000000005";
+const S1: UUID = "5555aaaa-0000-4000-8000-000000000006";
+const stall = (id: UUID, stock = 8): Stall => ({ id, type: "test", baseAttractiveness: 1, stock, maxStock: 10, modifiers: [] });
+const state = (workers: WorkerElf[], stalls: Stall[] = [stall(S0), stall(S1)]): SimState => ({ seed: 1, tick: 5, SimTasks: [], SimEvents: [], Stalls: stalls, visitors: 0, Workers: workers });
+const rng = () => 0.5;
+
+describe("the catalogue", () => {
+  it("is fine as it is", () => expect(checkGoods(GOODS)).toEqual([]));
+
+  it("names the item and the field of each mistake", () => {
+    const bad: Goods = {
+      items: [
+        { id: "a", name: "A", price: 0, kind: "cosmetic" },
+        { id: "a", name: " ", price: 21, kind: "cosmetic" },
+        { id: "b", name: "B", price: 2, kind: "boost", staminaNow: 10, sluggishTicks: 5 },
+        { id: "c", name: "C", price: 2, kind: "boost", staminaNow: 10, sluggishTicks: 5, sluggishFactor: 1 },
+        { id: "d", name: "D", price: 2, kind: "hat" as never },
+      ],
+      shelves: [["a", "zzz"], []],
+    };
+    const problems = checkGoods(bad).join("\n");
+    for (const part of ["item a: price", "item a: the id is used twice", "item a: name", "item b: sluggishTicks and sluggishFactor", "item c: sluggishFactor", "item d: kind", "shelf 0: zzz is not an item", "shelf 1: must not be empty"]) expect(problems).toContain(part);
+    expect(checkGoods({ items: [], shelves: [] })).toEqual(["shelves: there must be at least one shelf"]);
+  });
+});
+
+describe("which stall offers what", () => {
+  it("uses shelf i modulo the number of shelves, the same every time", () => {
+    expect(GOODS.shelves.length).toBe(3);
+    expect(shelfOf(0).map((g) => g.id)).toEqual(["mulled_wine", "red_scarf"]);
+    expect(shelfOf(3).map((g) => g.id)).toEqual(shelfOf(0).map((g) => g.id));
+    expect(shelfOf(1).map((g) => g.id)).toEqual(["roasted_almonds", "green_hat"]);
+  });
+});
+
+describe("whyNot", () => {
+  const rich = { id: A, coins: 10 };
+  it("is undefined for a valid purchase", () => expect(whyNot(state([rich]), A, S0, "mulled_wine")).toBeUndefined());
+  it("gives the reason of each refusal", () => {
+    expect(whyNot(state([]), A, S0, "mulled_wine")).toBe("no elf yet");
+    expect(whyNot(state([{ ...rich, releasing: true }]), A, S0, "mulled_wine")).toBe("no elf yet");
+    expect(whyNot(state([rich]), A, "nope" as UUID, "mulled_wine")).toBe("not sold here"); // no such (open) stall
+    expect(whyNot(state([rich]), A, S0, "unknown")).toBe("not sold here");
+    expect(whyNot(state([rich]), A, S1, "mulled_wine")).toBe("not sold here"); // on another shelf
+    expect(whyNot(state([{ id: A, coins: 3 }]), A, S0, "mulled_wine")).toBe("not enough coins");
+    expect(whyNot(state([{ id: A }]), A, S0, "mulled_wine")).toBe("not enough coins"); // missing coins mean 0
+    expect(whyNot(state([rich], [stall(S0, 0.5), stall(S1)]), A, S0, "mulled_wine")).toBe("sold out");
+    expect(whyNot(state([{ ...rich, bought: { red_scarf: 1 } }]), A, S0, "red_scarf")).toBe("already bought");
+  });
+});
+
+describe("buying through the tick", () => {
+  const buy = (st: SimState, ...itemIds: string[]) => nextSimState(st, itemIds.map((itemId) => ({ type: "buy_item" as const, workerId: A, stallId: S0, itemId })));
+  const elf = (st: SimState) => st.Workers.find((w) => w.id === A)!;
+
+  it("makes one event for a valid purchase and none for an invalid one", () => {
+    expect(inputsToEvents([{ type: "buy_item", workerId: A, stallId: S0, itemId: "mulled_wine" }], rng, state([{ id: A, coins: 10 }])).map((e) => e.type)).toEqual(["item_buy"]);
+    expect(inputsToEvents([{ type: "buy_item", workerId: A, stallId: S0, itemId: "mulled_wine" }], rng, state([{ id: A, coins: 3 }]))).toEqual([]);
+    expect(inputsToEvents([{ type: "buy_item", workerId: A, stallId: S0, itemId: "x" }], rng)).toEqual([]); // no state: nothing to check against
+  });
+
+  it("takes the price and the stock, cheers the elf and makes it sluggish for 300 ticks (mulled wine)", () => {
+    const { state: next, record } = buy(state([{ id: A, coins: 10, stamina: 50 }]), "mulled_wine");
+    expect(record.events.map((e) => e.type)).toContain("item_buy");
+    expect(elf(next)).toMatchObject({ coins: 6, bought: { mulled_wine: 1 }, sluggishFactor: 0.5 });
+    expect(elf(next).stamina).toBeGreaterThanOrEqual(90); // +40, and an idle elf regains a little in the same tick
+    expect(elf(next).stamina).toBeLessThan(91);
+    expect(elf(next).sluggishUntilTick).toBe(5 + 300); // the tick the buy was made in, plus 300
+    expect(next.Stalls[0]!.stock).toBeCloseTo(7, 5);
+  });
+
+  it("caps the stamina and lets a boost without trade-off leave the elf not sluggish", () => {
+    const st = state([{ id: A, coins: 10, stamina: 95 }], [stall(S1), stall(S0)]); // S0 is now stall 1: almonds
+    const { state: next } = nextSimState(st, [{ type: "buy_item", workerId: A, stallId: S0, itemId: "roasted_almonds" }]);
+    expect(elf(next)).toMatchObject({ coins: 8, stamina: 100 });
+    expect(elf(next).sluggishUntilTick).toBeUndefined();
+  });
+
+  it("puts a cosmetic on the elf and changes nothing else about its work", () => {
+    const { state: next } = buy(state([{ id: A, coins: 10 }]), "red_scarf");
+    expect(elf(next)).toMatchObject({ coins: 7, wears: ["red_scarf"] });
+    expect(elf(next).sluggishUntilTick).toBeUndefined();
+    expect(elf(next).stamina).toBeUndefined();
+  });
+
+  it("does not let two purchases of one tick spend the same coins, and keeps the limit", () => {
+    const { state: next } = buy(state([{ id: A, coins: 5 }]), "mulled_wine", "red_scarf");
+    expect(elf(next).coins).toBe(1); // the wine (4); the scarf (3) no longer fits
+    expect(elf(next).wears).toBeUndefined();
+    const twice = buy(state([{ id: A, coins: 10 }]), "red_scarf", "red_scarf").state;
+    expect(elf(twice)).toMatchObject({ coins: 7, wears: ["red_scarf"] });
+  });
+
+  it("never lets a running effect get shorter, and never makes coins or stock negative", () => {
+    const { state: next } = buy(state([{ id: A, coins: 10, sluggishUntilTick: 900 }]), "mulled_wine");
+    expect(elf(next).sluggishUntilTick).toBe(900);
+    const last = buy(state([{ id: A, coins: 10 }], [stall(S0, 1), stall(S1)]), "mulled_wine").state;
+    expect(last.Stalls[0]!.stock).toBeGreaterThanOrEqual(0);
+    expect(elf(last).coins).toBe(6);
+  });
+
+  it("leaves visitor sales and an older state without the fields as they were", () => {
+    const old = state([{ id: A, coins: 2 }]);
+    const { state: next } = nextSimState(old, []);
+    expect(elf(next).wears).toBeUndefined();
+    expect(elf(next).sluggishUntilTick).toBeUndefined();
+  });
+});

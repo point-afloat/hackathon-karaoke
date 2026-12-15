@@ -3,6 +3,8 @@ import type { SimContext } from "../../types/SimContext";
 import type { EventProducer } from "./EventProducers/EventProducer";
 import type { SimState } from "../../types/simstate";
 import { BEFANA_LEAVE_TICKS } from "../../types/market";
+import { boughtCount, goodById, whyNot } from "../../goods/goods";
+import { STAMINA_MAX } from "../../types/taskKinds";
 import { TEST_STALL } from "../../types/testStall";
 import { EMPTY_TREE, MAX_ORNAMENTS } from "../../types/tree";
 import { REFILL_TICKS } from "../tasks/TaskProducers/StallTaskProducer";
@@ -187,6 +189,27 @@ export class EventSystem {
           // the newest MAX_ORNAMENTS stay; the oldest leaves first
           const tree = next.tree ?? EMPTY_TREE;
           next = { ...next, tree: { ...tree, ornaments: [...tree.ornaments, event.workerId].slice(-MAX_ORNAMENTS) } };
+          break;
+        }
+
+        case "item_buy": {
+          // checked again against the state as it is now: an earlier event of this tick may have spent the coins or the stock
+          const good = goodById(event.itemId);
+          if (!good || whyNot(next, event.workerId, event.stallId, event.itemId)) break;
+          const tick = next.tick;
+          next = {
+            ...next,
+            Stalls: next.Stalls.map((st) => (st.id === event.stallId ? { ...st, stock: st.stock - (good.stockUse ?? 1) } : st)),
+            Workers: next.Workers.map((w) => {
+              if (w.id !== event.workerId) return w;
+              const paid = { ...w, coins: (w.coins ?? 0) - good.price, bought: { ...w.bought, [good.id]: boughtCount(w.bought, good.id) + 1 } };
+              if (good.kind === "cosmetic") return { ...paid, wears: [...(w.wears ?? []), good.id] };
+              const cheered = { ...paid, stamina: Math.min(STAMINA_MAX, (w.stamina ?? STAMINA_MAX) + good.staminaNow) };
+              if (good.sluggishTicks === undefined || good.sluggishFactor === undefined) return cheered;
+              // never shorter than an effect that is still running
+              return { ...cheered, sluggishUntilTick: Math.max(w.sluggishUntilTick ?? 0, tick + good.sluggishTicks), sluggishFactor: good.sluggishFactor };
+            }),
+          };
           break;
         }
 

@@ -135,6 +135,14 @@ export type OrnamentHangEvent = EventBase & {
   workerId: UUID;
 };
 
+// An elf bought a good at a stall (by an input that was valid when it was made).
+export type ItemBuyEvent = EventBase & {
+  type: "item_buy";
+  workerId: UUID;
+  stallId: UUID;
+  itemId: string;
+};
+
 export type SimEvent =
   | VisitorChangeEvent
   | WorkerJoinEvent
@@ -152,4 +160,5 @@ export type SimEvent =
   | WorkerLevelUpEvent
   | PreferencesSetEvent
   | TreeLightEvent
-  | OrnamentHangEvent;
+  | OrnamentHangEvent
+  | ItemBuyEvent;

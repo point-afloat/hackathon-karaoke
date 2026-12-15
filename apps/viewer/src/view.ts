@@ -16,7 +16,7 @@ export type TickView = {
   market?: { open: boolean; started?: boolean }; // missing in days that did not wait for the players
   choir: { id: string; startTick: number; endTick: number } | undefined; // the choir singing now
   stalls: { id: string; shortId: string; stock: number; max: number; fraction: number; boosted: boolean; musicianUntil?: number }[];
-  workers: { id: string; shortId: string; status: WorkerStatus; treated: boolean; level: number; coins: number; catLover?: boolean }[];
+  workers: { id: string; shortId: string; status: WorkerStatus; treated: boolean; level: number; coins: number; wears?: string[]; bought?: Record<string, number>; sluggish?: boolean; catLover?: boolean }[];
   tasks: {
     id: string;
     shortId: string;
@@ -83,6 +83,9 @@ export function tickView(recording: ViewRecording, position: number): TickView {
       treated: (w.treatUntilTick ?? 0) > tick,
       level: w.level ?? 1, // older recordings have no level
       coins: w.coins ?? 0, // nor coins
+      wears: Array.isArray(w.wears) ? w.wears.filter((id) => typeof id === "string") : [], // nor cosmetics
+      bought: w.bought && typeof w.bought === "object" ? w.bought : {},
+      sluggish: (w.sluggishUntilTick ?? 0) > tick, // nor the trade-off of a boost
       catLover: Array.isArray(w.preferences?.order) && w.preferences.order[0] === "pet_cat", // pet_cat is its top priority
     })),
     tasks: state.SimTasks.map((t) => ({

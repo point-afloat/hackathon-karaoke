@@ -206,3 +206,11 @@ describe("the man in the striped hat", () => {
     expect(narrate({ id: "e2", type: "worker_treat", workerId: "w1", reason: "stripes_found" })).toBeUndefined();
   });
 });
+
+describe("narrate: purchases", () => {
+  it("says who bought what, with the good named from its id", () => {
+    expect(narrate({ id: "e1", type: "item_buy", workerId: "w1", itemId: "mulled_wine" }, () => "Annika")).toBe("Annika bought mulled wine");
+    expect(narrate({ id: "e1", type: "item_buy", workerId: "w1", itemId: "red_scarf" })).toBe("Elf w1 bought red scarf");
+    expect(narrate({ id: "e1", type: "item_buy", workerId: "w1" })).toBeUndefined();
+  });
+});

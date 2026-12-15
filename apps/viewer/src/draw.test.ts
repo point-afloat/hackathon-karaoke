@@ -31,6 +31,7 @@ import { catPosition } from "./layout";
 import { buildScene, type SceneStall } from "./sceneModel";
 import { DECOS, GATE_DEPTH, TENT, stallDepth } from "./layout";
 import type { ElfPainter } from "./painter";
+import type { SceneWorker } from "./sceneModel";
 import { stubCtx } from "./stubCtx";
 import { tickView } from "./view";
 
@@ -150,6 +151,33 @@ describe("workers", () => {
     drawWorker(plain, worker("busy"), { x: 100, y: 100 }, 2);
     expect(usesColor(marked, PALETTE.releasing)).toBe(true);
     expect(usesColor(plain, PALETTE.releasing)).toBe(false);
+  });
+});
+
+describe("what an elf wears", () => {
+  const elf = (extra: Partial<SceneWorker> = {}): SceneWorker => ({ id: "w", shortId: "w", status: "idle", target: { x: 100, y: 100 }, treated: false, level: 1, ...extra });
+  const colors = (w: SceneWorker, seconds = 2) => {
+    const ctx = stubCtx();
+    drawWorker(ctx, w, { x: 100, y: 100 }, seconds);
+    return ctx;
+  };
+
+  it("draws each cosmetic in its colour, and nothing for an elf that wears none", () => {
+    expect(usesColor(colors(elf()), PALETTE.scarfRed)).toBe(false);
+    expect(usesColor(colors(elf({ wears: ["red_scarf"] })), PALETTE.scarfRed)).toBe(true);
+    expect(usesColor(colors(elf({ wears: ["green_hat"] })), PALETTE.hatGreen)).toBe(true);
+    expect(usesColor(colors(elf({ wears: ["candle_lantern"] })), PALETTE.lanternWood)).toBe(true);
+  });
+
+  it("draws nothing for a cosmetic it does not know, so a newer day still plays", () => {
+    const plain = colors(elf());
+    const odd = colors(elf({ wears: ["golden_crown"] }));
+    expect(odd.calls.length).toBe(plain.calls.length);
+  });
+
+  it("shows the sleepy z only while sluggish, and only from the seconds and the flag", () => {
+    expect(colors(elf({ sluggish: true })).calls.length).toBeGreaterThan(colors(elf()).calls.length);
+    expect(colors(elf({ sluggish: true }), 3).calls).toEqual(colors(elf({ sluggish: true }), 3).calls);
   });
 });
 

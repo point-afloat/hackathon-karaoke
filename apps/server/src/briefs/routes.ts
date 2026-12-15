@@ -19,6 +19,8 @@ export type BriefOptions = {
 };
 
 export type BriefRoutes = {
+  // Prepares the pool early (asks for the fresh briefs, once): called when the first player is ready, so the first draw need not wait.
+  prefetch(): void;
   matches(method: string, pathname: string): boolean;
   handle(req: IncomingMessage, res: ServerResponse, pathname: string, method: string): Promise<void>;
 };
@@ -71,6 +73,9 @@ export function createBriefRoutes(options: BriefOptions & { sessionOf: (req: Inc
   }
 
   return {
+    prefetch() {
+      void source.current().catch(() => {});
+    },
     matches: (method, pathname) => ROUTES.has(`${method} ${pathname}`),
     async handle(req, res, pathname, method) {
       if (pathname === "/api/riddles") return send(res, 200, { riddles: store.riddles() });

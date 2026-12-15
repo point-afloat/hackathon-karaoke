@@ -18,6 +18,7 @@ import { createAvatarRoutes, type AvatarOptions } from "./avatars/routes";
 import { createBriefRoutes, type BriefOptions } from "./briefs/routes";
 import { createTombolaRoutes, type TombolaOptions } from "./tombola/routes";
 import { createPreferenceRoutes } from "./preferences/routes";
+import { createPurchaseRoutes } from "./purchase/routes";
 import { PlayerRegistry } from "./players";
 import { parseDebugAction } from "./debugActions";
 import { createReadyRoutes } from "./ready/routes";
@@ -264,6 +265,7 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
         needed: treeSettings.players,
         isOpen: () => run.state().market?.open !== false || run.state().befana !== undefined,
         onAllReady: () => phases?.check(),
+        onReady: () => briefRoutes?.prefetch(), // the fresh briefs are written while the others get ready
         now: limitClock,
         maxPlayers: limits.maxPlayers,
       })
@@ -299,6 +301,17 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
         take: (player) => playerLimit.take(player),
         readBody,
         known: (player) => players.record(player),
+      })
+    : undefined;
+
+  // players buy goods at the stalls with the coins of their elf; the goods list is public
+  const purchaseRoutes = authRoutes
+    ? createPurchaseRoutes({
+        sessionOf: authRoutes.sessionOf,
+        state: () => run.state(),
+        push: (input) => queue.push(input),
+        take: (player) => playerLimit.take(player),
+        readBody,
       })
     : undefined;
 
@@ -473,6 +486,10 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
     }
     if (avatarRoutes?.matches(method, pathname)) {
       avatarRoutes.handle(req, res, method).catch(fail);
+      return;
+    }
+    if (purchaseRoutes?.matches(method, pathname)) {
+      purchaseRoutes.handle(req, res, method).catch(fail);
       return;
     }
     if (preferenceRoutes?.matches(method, pathname)) {

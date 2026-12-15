@@ -375,6 +375,7 @@ export function drawWorkerSprite(ctx: Ctx, atlas: SpriteAtlas, worker: SceneWork
     rect(ctx, lit, place.x - 1, place.y - height - 6 + bob, 1, 5);
     rect(ctx, lit, place.x - 3, place.y - height - 4 + bob, 5, 1);
   }
+  drawWorn(ctx, worker, place.x, place.y + bob, height, seconds);
   if (worker.status === "releasing") {
     rect(ctx, PALETTE.releasing, place.x - 4, place.y - height - 3, 8, 1); // halo: this one is leaving
     rect(ctx, PALETTE.releasing, place.x - 4, place.y - height - 2, 1, 1);
@@ -437,6 +438,39 @@ type FigureLook = {
   level?: number;
 };
 
+// What an elf wears (bought at a stall; an id this viewer does not know draws nothing) and the sleepy look of a sluggish one, from the frame only.
+export function drawWorn(ctx: Ctx, worker: Pick<SceneWorker, "wears" | "sluggish">, x: number, y: number, height: number, seconds: number): void {
+  const cx = Math.round(x);
+  const top = Math.round(y - height);
+  for (const id of worker.wears ?? []) {
+    switch (id) {
+      case "red_scarf":
+        rect(ctx, PALETTE.scarfRed, cx - 3, top + Math.round(height * 0.45), 7, 2);
+        rect(ctx, PALETTE.scarfRed, cx + 2, top + Math.round(height * 0.45) + 2, 2, 3);
+        break;
+      case "green_hat":
+        rect(ctx, PALETTE.hatGreen, cx - 3, top - 1, 7, 2);
+        rect(ctx, PALETTE.hatGreen, cx - 1, top - 4, 3, 3);
+        break;
+      case "candle_lantern":
+        rect(ctx, PALETTE.lanternWood, cx + 5, top + Math.round(height * 0.55), 3, 4);
+        rect(ctx, PALETTE.goldGlow, cx + 6, top + Math.round(height * 0.55) + 1, 1, 2);
+        break;
+      default:
+        break; // a cosmetic of a newer game: nothing to draw
+    }
+  }
+  if (worker.sluggish) {
+    // sleepy: a small "z" that drifts up and fades back, slowly
+    const t = (seconds / 1.5) % 1;
+    const zy = top - 3 - Math.round(t * 4);
+    const zx = cx + 4 + Math.round(t * 2);
+    rect(ctx, PALETTE.cream, zx, zy, 3, 1);
+    rect(ctx, PALETTE.cream, zx + 1, zy + 1, 1, 1);
+    rect(ctx, PALETTE.cream, zx, zy + 2, 3, 1);
+  }
+}
+
 function drawFigure(ctx: Ctx, p: Point, look: FigureLook): void {
   const x = Math.round(p.x);
   const y = Math.round(p.y + (look.bob ?? 0));
@@ -484,6 +518,7 @@ export function drawWorker(ctx: Ctx, worker: SceneWorker, place: Point, seconds:
     level: worker.level,
     bob: walking || working ? (Math.sin(seconds * 10) > 0 ? 0 : -1) : 0,
   });
+  drawWorn(ctx, worker, place.x, place.y, 14, seconds);
 }
 
 const elfLookOf = (state: { avatars?: ReadonlyMap<string, Avatar>; painter?: ElfPainter }, id: string): ElfLook | undefined => {

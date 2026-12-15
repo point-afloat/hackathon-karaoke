@@ -73,3 +73,14 @@ A run that receives input SHALL be recorded like any other: every recorder SHALL
 #### Scenario: Trigger a boost
 - **WHEN** a tick gets `boost_stall` for an existing stall
 - **THEN** its events contain a `stall_boost` for that stall and the stall has a modifier in the next state
+
+### Requirement: A purchase is an input
+The simulation SHALL accept an input `buy_item` with a worker id, a stall id and an item id, and turn it into one event of the tick only when it is valid under the purchase rules of the `stall-purchases` capability. An invalid one SHALL make no event. The event SHALL be recorded in the tick like other events.
+
+#### Scenario: Recorded
+- **WHEN** a tick is advanced with one valid `buy_item` input
+- **THEN** its record lists one purchase event and the state shows the coins, stock and effect
+
+#### Scenario: Invalid
+- **WHEN** a tick is advanced with a `buy_item` for an unknown item
+- **THEN** it makes no event

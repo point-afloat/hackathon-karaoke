@@ -4,6 +4,7 @@ import type { FetchLike } from "../auth/github";
 import { SESSION_COOKIE, STATE_COOKIE } from "../auth/session";
 import { startTestMarket } from "../testHelpers";
 import { loadPool } from "./pool";
+import { createBriefRoutes } from "./routes";
 import { openBriefStore, type BriefStore } from "./store";
 
 const settings = loadAuthConfig({
@@ -289,6 +290,25 @@ describe("fresh briefs", () => {
     await draw(s, await signIn(s, "bob"));
     expect(calls).toBe(1);
     expect(store!.freshBriefs()).toHaveLength(15);
+  });
+
+  it("are fetched ahead by the prefetch, once, so the first draw does not wait", async () => {
+    let calls = 0;
+    const own = openBriefStore(":memory:");
+    const routes = createBriefRoutes({ store: own, seed: "test-day", sessionOf: () => undefined, fresh: async () => { calls++; return fresh(15); } });
+    routes.prefetch();
+    routes.prefetch();
+    await until(() => own.freshBriefs().length === 15);
+    expect(calls).toBe(1);
+    own.close();
+  });
+
+  it("are not asked for by the prefetch when none are given, and a failing prefetch is harmless", () => {
+    const own = openBriefStore(":memory:");
+    createBriefRoutes({ store: own, seed: "test-day", sessionOf: () => undefined }).prefetch();
+    createBriefRoutes({ store: own, seed: "test-day", sessionOf: () => undefined, fresh: async () => { throw new Error("boom"); } }).prefetch();
+    expect(own.freshBriefs()).toEqual([]);
+    own.close();
   });
 
   it("can be drawn: with a pool of only fresh ones a player gets one", async () => {

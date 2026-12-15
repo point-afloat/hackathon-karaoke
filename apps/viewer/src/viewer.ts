@@ -15,6 +15,7 @@ import { befanaHint, chainFor, nextStep, withCustomising, surpriseDrawing, surpr
 import { PREVIEW_STEPS, previewTree, treeSettingsOf } from "./treeLights.js";
 import { CHOIR_AUDIENCE, CHOIR_STANDOFF, Crowd, Facings, HEIGHT, TENT, WIDTH, Walkers, stallAt, type Point } from "./layout.js";
 import { LiveFeed, type Snapshot } from "./live.js";
+import { boughtMessage, buyGood, loadGoods, refusedMessage, shopRows, type Goods, type Me as ShopMe } from "./shop.js";
 import { briefLines, drawMyBrief, loadBriefState, rerollMyBrief, type BriefState } from "./briefs.js";
 import { authView, loadAuthState, pageFor, signOut, type AuthState } from "./me.js";
 import { cardCells, drawNext, loadTombolaState, prizeLine } from "./tombola.js";
@@ -203,7 +204,7 @@ function applyCards(view: TickView): void {
       const name = document.createElement("b");
       name.textContent = card.name;
       const sub = document.createElement("span");
-      sub.textContent = card.subtitle;
+      sub.textContent = `${card.subtitle} \u00b7 ${card.coins} ${card.coins === 1 ? "coin" : "coins"}`;
       who.append(name, sub);
       const dot = document.createElement("div");
       dot.className = "dot";
@@ -927,9 +928,12 @@ function startSceneLoop(): void {
       showBefanaHint(visit, mode === "plaza");
       marketOpenNow = view.market ? view.market.open : true;
       stepChain();
+      if (mode !== "stall") showShop(undefined, view);
       if (mode === "stall") {
         const inside = model.stalls.find((s) => s.slot === insideSlot);
         drawStallInterior(ctx, { slot: insideSlot, fraction: inside?.fraction ?? 1, boosted: inside?.boosted ?? false }, now / 1000, sprites, stallInside(insideSlot));
+        const stallNow = view.stalls[insideSlot];
+        showShop(stallNow ? { index: insideSlot, id: stallNow.id, stock: stallNow.stock } : undefined, view);
       } else if (mode === "tent") {
         drawTentInterior(ctx, tent, now / 1000, sprites, tentInsideReady() ? tentInside : undefined);
       } else {
@@ -1206,6 +1210,88 @@ async function showBriefs(signedIn: boolean): Promise<void> {
       list.append(item);
     }
     box.append(title("Closed stalls"), list);
+  }
+}
+
+// The goods of the stall the viewer stepped into, with their prices and, for a signed-in viewer with an elf, Buy buttons. Rebuilt only when
+// what it shows changes (not every frame). Built with textContent only; the sim decides whether a purchase counts.
+let goodsList: Goods | undefined;
+let myWorkerId: string | undefined;
+let shopShown = "";
+let askedWorkerId = false;
+let askedGoods = false;
+// The signed-in viewer's own elf is found by the id the server gives with the preferences (asked once, when first needed).
+function findMyWorkerId(): void {
+  if (askedWorkerId || !signedInNow) return;
+  askedWorkerId = true;
+  void fetch("/api/preferences")
+    .then((r) => (r.ok ? r.json() : undefined))
+    .then((body: unknown) => {
+      const id = (body as { workerId?: unknown } | undefined)?.workerId;
+      if (typeof id === "string") myWorkerId = id;
+      else askedWorkerId = false;
+    })
+    .catch(() => {
+      askedWorkerId = false;
+    });
+}
+function showShop(inside: { index: number; id: string; stock: number } | undefined, view: TickView): void {
+  const box = el("shop");
+  if (inside && !askedGoods) {
+    askedGoods = true; // once; a failure leaves the panel out
+    void loadGoods((url, init) => fetch(url, init)).then((g) => {
+      goodsList = g;
+    });
+  }
+  if (inside) findMyWorkerId();
+  if (!inside || !goodsList) {
+    box.hidden = true;
+    shopShown = "";
+    return;
+  }
+  const worker = myWorkerId === undefined ? undefined : view.workers.find((w) => w.id === myWorkerId);
+  const me: ShopMe | undefined = worker ? { workerId: worker.id, coins: Math.floor(worker.coins), bought: worker.bought ?? {} } : undefined;
+  const rows = shopRows(goodsList, inside.index, inside.stock, signedInNow, me);
+  const signature = JSON.stringify([inside.id, rows, me?.coins]);
+  box.hidden = rows.length === 0;
+  if (signature === shopShown) return;
+  shopShown = signature;
+  const heading = document.createElement("h3");
+  heading.textContent = "Goods";
+  box.replaceChildren(heading);
+  if (me) {
+    const coins = document.createElement("p");
+    coins.className = "coins";
+    coins.textContent = `Your coins: ${me.coins}`;
+    box.append(coins);
+  }
+  for (const row of rows) {
+    const item = document.createElement("div");
+    item.className = "good";
+    const name = document.createElement("b");
+    name.textContent = `${row.name} \u00b7 ${row.price} ${row.price === 1 ? "coin" : "coins"}`;
+    const effect = document.createElement("span");
+    effect.textContent = row.effect;
+    item.append(name, effect);
+    if (row.button === "buy") {
+      const buy = document.createElement("button");
+      buy.type = "button";
+      buy.textContent = "Buy";
+      buy.addEventListener("click", () => {
+        buy.disabled = true;
+        void buyGood((url, init) => fetch(url, init), inside.id, row.id).then((result) => {
+          announce(result.ok ? boughtMessage(row.name) : refusedMessage(result.reason));
+          shopShown = ""; // the next frame shows the new coins
+        });
+      });
+      item.append(buy);
+    } else if (row.button !== "none") {
+      const why = document.createElement("div");
+      why.className = "reason";
+      why.textContent = row.button.disabled;
+      item.append(why);
+    }
+    box.append(item);
   }
 }
 
