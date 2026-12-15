@@ -58,6 +58,8 @@ export function narrate(event: ViewEvent, nameOf?: NameOf): string | undefined {
         : undefined;
     case "stripes_found":
       return event.workerId ? `${nameOf?.(event.workerId) ?? "Someone"} found Waldo!` : "Someone found Waldo!";
+    case "hint_buy":
+      return `${event.workerId ? elfName(event.workerId, nameOf) : "Someone"} asked the fortune teller for a hint`;
     case "item_buy":
       return event.itemId ? `${elfName(event.workerId ?? "", nameOf)} bought ${event.itemId.replace(/_/g, " ")}` : undefined;
     case "befana_arrive":

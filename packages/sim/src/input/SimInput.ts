@@ -36,4 +36,6 @@ export type SimInput =
   // An agent of this worker finished: an ornament goes on the tree.
   | { type: "hang_ornament"; workerId: UUID }
   // A player buys a good at a stall with their elf's coins. Not valid (see whyNot) makes no event.
-  | { type: "buy_item"; workerId: UUID; stallId: UUID; itemId: string };
+  | { type: "buy_item"; workerId: UUID; stallId: UUID; itemId: string }
+  // A player buys a hint from the fortune teller with their elf's coins. Not valid (see whyNoHint) makes no event.
+  | { type: "buy_hint"; workerId: UUID };

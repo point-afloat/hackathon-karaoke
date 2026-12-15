@@ -1,7 +1,7 @@
 import type { FetchLike } from "../auth/github";
 import { askModel } from "./mistral";
 import type { MistralConfig } from "./mistralConfig";
-import type { Pool, PoolBrief } from "./pool";
+import { HINT_MAX_WORDS, type Pool, type PoolBrief } from "./pool";
 
 // What Mistral writes for the pool: the riddle of a brief and, optionally, fresh briefs. Every answer is checked; a failure
 // never throws out of the two public functions below and only its kind is logged, never any text.
@@ -156,4 +156,54 @@ export async function writeFreshBriefs(
     log(`Fresh briefs failed (${kindOf(error)}): using the curated pool.`);
     return [];
   }
+}
+
+// ---- hints ----
+
+// The request: the hint prompt with the title and the tagline of the brief, nothing about the player or the constraint.
+export function hintRequest(pool: Pool, brief: PoolBrief): { system: string; user: string; maxTokens: number; temperature: number } {
+  return { system: SYSTEM, user: pool.hintPrompt.replaceAll("{title}", brief.title).replaceAll("{tagline}", brief.tagline), maxTokens: 160, temperature: 0.9 };
+}
+
+// A hint from an untrusted answer, cleaned: or nothing when it is not usable (not a text, too short, too long).
+export function checkHint(value: unknown): string | undefined {
+  const hint = typeof (value as { hint?: unknown } | null)?.hint === "string" ? clean((value as { hint: string }).hint) : undefined;
+  if (hint === undefined || hint.length < 10 || words(hint) > HINT_MAX_WORDS) return undefined;
+  return hint;
+}
+
+// A fallback nudge, picked by the player and the number of the hint, and never one the player already has.
+export function fallbackHint(pool: Pool, userId: number, n: number, have: readonly string[] = []): string {
+  const list = pool.hintFallbacks;
+  const start = (Math.imul(userId, 2654435761) >>> 0) + n;
+  for (let i = 0; i < list.length; i++) {
+    const hint = list[(start + i) % list.length]!;
+    if (!have.includes(hint)) return hint;
+  }
+  return list[start % list.length]!;
+}
+
+// Mistral's hint for the brief, or a fallback when it is off, slow, fails or fails the check. Never throws: a paid hint is always delivered.
+// `have` are the hints the player already holds (so a fallback does not repeat). The log says only what kind of hint it was.
+export async function writeHint(
+  config: MistralConfig | undefined,
+  fetchFn: FetchLike,
+  pool: Pool,
+  brief: PoolBrief,
+  userId: number,
+  n: number,
+  have: readonly string[] = [],
+  log: (line: string) => void = (line) => console.warn(line),
+): Promise<string> {
+  if (config) {
+    try {
+      const answer = await within(askModel(config, fetchFn, hintRequest(pool, brief)), TIMEOUT_MS);
+      const hint = checkHint(extractJson(answer));
+      if (hint && !have.includes(hint)) return hint;
+      log("Hint writer gave an unusable hint: using a generic one.");
+    } catch (error) {
+      log(`Hint writer failed (${kindOf(error)}): using a generic hint.`);
+    }
+  }
+  return fallbackHint(pool, userId, n, have);
 }

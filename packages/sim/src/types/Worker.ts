@@ -22,6 +22,8 @@ export type WorkerElf = {
   stamina?: number;
   // Cosmetics bought at stalls, in the order bought; missing means none.
   wears?: string[];
+  // How many hints from the fortune teller this elf has bought (the text is kept by the server, never here); missing means 0.
+  hints?: number;
   // How many of each good this elf has bought (the per-good limit); missing means none.
   bought?: Record<string, number>;
   // While the tick is below this, the elf's tasks progress slowly (the trade-off of a boost); missing means it is not sluggish.

@@ -48,7 +48,7 @@ describe("tickView", () => {
     expect(view.tick).toBe(0);
     expect(view.visitors).toBe(10);
     expect(view.events).toEqual([]);
-    expect(view.workers).toEqual([{ id: W1, shortId: "aaaa", status: "idle", treated: false, level: 1, coins: 0, wears: [], bought: {}, sluggish: false, catLover: false }]);
+    expect(view.workers).toEqual([{ id: W1, shortId: "aaaa", status: "idle", treated: false, level: 1, coins: 0, wears: [], hints: 0, bought: {}, sluggish: false, catLover: false }]);
   });
 
   it("shows the start tick of a live feed at position 0", () => {
@@ -234,5 +234,12 @@ describe("tickView: what elves wear and sluggish ones", () => {
   it("shows an older day, without the fields, as nothing worn and not sluggish", () => {
     const view = tickView(rec([{ id: W1 }]), 0);
     expect(view.workers[0]).toMatchObject({ wears: [], bought: {}, sluggish: false });
+  });
+});
+
+describe("tickView: hints bought", () => {
+  it("carries how many hints an elf has bought (the text is never in a frame), and 0 for an older day", () => {
+    const rec = (workers: unknown[]) => ({ initialState: { tick: 1, Stalls: [], Workers: workers, SimTasks: [], visitors: 0 }, frames: [] }) as never;
+    expect(tickView(rec([{ id: W1, hints: 2 }, { id: "bbbb0000" }, { id: "cccc0000", hints: "x" }]), 0).workers.map((w) => w.hints)).toEqual([2, 0, 0]);
   });
 });

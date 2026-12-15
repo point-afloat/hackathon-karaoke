@@ -136,4 +136,25 @@ describe("the brief store", () => {
     expect(store.held()).toEqual({ briefIds: new Set(), constraints: new Set() });
     store.close();
   });
+
+  it("keeps the hints of a player by brief and number, across a reopen, and counts all of them", () => {
+    const dir = mkdtempSync(join(tmpdir(), "briefs-"));
+    dirs.push(dir);
+    const path = join(dir, "hints.db");
+    const first = openBriefStore(path);
+    expect(first.hintCount(1)).toBe(0);
+    expect(first.hintsOf(1, "b1")).toEqual([]);
+    expect(first.saveHint(1, "b1", "first idea")).toBe(1);
+    expect(first.saveHint(1, "b1", "second idea")).toBe(2);
+    expect(first.saveHint(1, "b2", "an idea for another brief")).toBe(3);
+    expect(first.saveHint(2, "b1", "someone else's idea")).toBe(1);
+    first.close();
+    const again = openBriefStore(path);
+    expect(again.hintsOf(1, "b1")).toEqual(["first idea", "second idea"]);
+    expect(again.hintsOf(1, "b2")).toEqual(["an idea for another brief"]);
+    expect(again.hintsOf(2, "b2")).toEqual([]);
+    expect(again.hintCount(1)).toBe(3);
+    expect(again.hintCount(2)).toBe(1);
+    again.close();
+  });
 });

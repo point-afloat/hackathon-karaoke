@@ -6,6 +6,7 @@ import { BEFANA_TICKS } from "../types/market";
 import { STRIPES_TREAT_REASON, STRIPES_TREAT_TICKS } from "../types/stripes";
 import { validBin } from "../types/tree";
 import { whyNot } from "../goods/goods";
+import { whyNoHint } from "../goods/hints";
 import type { SimInput } from "./SimInput";
 import type { SimState } from "../types/simstate";
 
@@ -40,6 +41,10 @@ export function inputsToEvents(inputs: SimInput[], rng: () => number, state?: Si
         ? [{ id: createId(rng), type: "item_buy", workerId: input.workerId, stallId: input.stallId, itemId: input.itemId }]
         : [];
     }
+    if (input.type === "buy_hint") {
+      // valid against the state the tick starts from; the event is checked again when it is applied (two requests in one tick)
+      return state && !whyNoHint(state, input.workerId) ? [{ id: createId(rng), type: "hint_buy", workerId: input.workerId }] : [];
+    }
     if (input.type === "open_first_stall") {
       // only an open market whose first stall waits; anything else says nothing
       return state?.market?.open && state.market.started === false ? [{ id: createId(rng), type: "stall_release" }] : [];
@@ -64,6 +69,7 @@ function toEvent(input: SimInput, rng: () => number): SimEvent | undefined {
     case "call_befana":
     case "find_stripes":
     case "buy_item":
+    case "buy_hint":
       return undefined; // handled in inputsToEvents (needs the state)
     case "worker_join":
       return { id: createId(rng), type: "worker_join", workerId: input.workerId };

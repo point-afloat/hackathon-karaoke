@@ -260,3 +260,11 @@ describe("messagesUpTo: the choir line", () => {
     expect(lines(r, 1).join(" ")).toContain("choir");
   });
 });
+
+describe("narrate: hints", () => {
+  it("says who asked the fortune teller, and never carries a hint", () => {
+    expect(narrate({ id: "e1", type: "hint_buy", workerId: "w1" }, () => "Annika")).toBe("Annika asked the fortune teller for a hint");
+    expect(narrate({ id: "e1", type: "hint_buy", workerId: "w1" })).toBe("Elf w1 asked the fortune teller for a hint");
+    expect(narrate({ id: "e1", type: "hint_buy" })).toBe("Someone asked the fortune teller for a hint");
+  });
+});

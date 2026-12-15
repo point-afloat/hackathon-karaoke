@@ -143,6 +143,12 @@ export type ItemBuyEvent = EventBase & {
   itemId: string;
 };
 
+// An elf bought a hint from the fortune teller (by an input that was valid when it was made). The hint itself is not here.
+export type HintBuyEvent = EventBase & {
+  type: "hint_buy";
+  workerId: UUID;
+};
+
 export type SimEvent =
   | VisitorChangeEvent
   | WorkerJoinEvent
@@ -161,4 +167,5 @@ export type SimEvent =
   | PreferencesSetEvent
   | TreeLightEvent
   | OrnamentHangEvent
-  | ItemBuyEvent;
+  | ItemBuyEvent
+  | HintBuyEvent;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FetchLike } from "../auth/github";
 import { loadPool } from "./pool";
-import { checkFresh, checkRiddle, extractJson, freshRequest, genericRiddle, keyWords, riddleRequest, writeFreshBriefs, writeRiddle } from "./poolWriter";
+import { checkFresh, checkHint, checkRiddle, extractJson, fallbackHint, freshRequest, genericRiddle, keyWords, hintRequest, riddleRequest, writeFreshBriefs, writeHint, writeRiddle } from "./poolWriter";
 
 const TOKEN = "writer-LEAKCHECK-key-8877";
 const config = { token: TOKEN, model: "m" };
@@ -114,5 +114,68 @@ describe("extractJson", () => {
   it("takes the object out of a sentence and refuses junk", () => {
     expect(extractJson('Here: {"a": 1} ok')).toEqual({ a: 1 });
     for (const bad of ["none", "{broken", "} {"]) expect(extractJson(bad)).toBeUndefined();
+  });
+});
+
+describe("the hint", () => {
+  const GOOD = "Start with the one gift that nobody wants and build the whole idea around finding it a home.";
+
+  it("is asked with the prompt of the file, the title and the tagline and nothing else", async () => {
+    const { fetchFn, calls } = fake(() => converse(`{"hint": "${GOOD}"}`));
+    const hint = await writeHint(config, fetchFn, pool, brief, 11, 1, [], () => {});
+    expect(hint).toBe(GOOD);
+    const body = JSON.parse(String(calls[0]!.body));
+    const user = body.messages[1].content as string;
+    expect(user).toContain("'Tinder for Secret Santa: Match every giver with a gift that won't end up regifted.'");
+    expect(user).not.toContain("{title}");
+    expect(hintRequest(pool, brief).user).toBe(user);
+    // never the constraint, the player's id or name, or the key
+    const sent = String(calls[0]!.body);
+    for (const c of pool.constraints) expect(sent).not.toContain(c);
+    expect(sent).not.toContain(TOKEN);
+    expect(sent).not.toMatch(/alice|\b11\b/i);
+  });
+
+  it("is checked: not a text, too short, too many words", () => {
+    expect(checkHint({ hint: GOOD })).toBe(GOOD);
+    expect(checkHint({ hint: `  ${GOOD}\n\n` })).toBe(GOOD);
+    expect(checkHint({ hint: "short" })).toBeUndefined();
+    expect(checkHint({ hint: Array(41).fill("word").join(" ") })).toBeUndefined();
+    expect(checkHint({ hint: Array(40).fill("word").join(" ") })).toBeDefined();
+    expect(checkHint({ hint: 5 })).toBeUndefined();
+    expect(checkHint(null)).toBeUndefined();
+  });
+
+  it("falls back, and says only the kind in the log, when Mistral is off, fails, is slow or gives a bad hint", async () => {
+    const logged: string[] = [];
+    const log = (line: string) => logged.push(line);
+    const off = await writeHint(undefined, (async () => { throw new Error("must not be called"); }) as FetchLike, pool, brief, 11, 1, [], log);
+    expect(pool.hintFallbacks).toContain(off);
+    expect(pool.hintFallbacks).toContain(await writeHint(config, fake(() => new Response("no", { status: 500 })).fetchFn, pool, brief, 11, 1, [], log));
+    expect(pool.hintFallbacks).toContain(await writeHint(config, fake(() => converse("not json")).fetchFn, pool, brief, 11, 1, [], log));
+    expect(pool.hintFallbacks).toContain(await writeHint(config, fake(() => converse(`{"hint": "${Array(60).fill("word").join(" ")}"}`)).fetchFn, pool, brief, 11, 1, [], log));
+    expect(logged.length).toBe(3);
+    expect(logged.join(" ")).toMatch(/generic hint|generic one/);
+    expect(logged.join(" ")).not.toContain(TOKEN);
+    expect(logged.join(" ")).not.toContain(brief.title);
+  });
+
+  it("does not give a hint twice: a repeated answer or a fallback the player holds is replaced", async () => {
+    const same = await writeHint(config, fake(() => converse(`{"hint": "${GOOD}"}`)).fetchFn, pool, brief, 11, 2, [GOOD], () => {});
+    expect(same).not.toBe(GOOD);
+    const seen = new Set<string>();
+    for (let n = 1; n <= 3; n++) {
+      const hint = fallbackHint(pool, 11, n, [...seen]);
+      expect(seen.has(hint)).toBe(false);
+      seen.add(hint);
+    }
+    expect(seen.size).toBe(3);
+  });
+
+  it("picks the fallback by the player and the number, the same every time", () => {
+    expect(fallbackHint(pool, 11, 1)).toBe(fallbackHint(pool, 11, 1));
+    expect(fallbackHint(pool, 11, 1)).not.toBe(fallbackHint(pool, 11, 2));
+    const all = new Set(Array.from({ length: 30 }, (_, i) => fallbackHint(pool, i + 1, 1)));
+    expect(all.size).toBeGreaterThan(3);
   });
 });

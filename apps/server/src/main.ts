@@ -2,7 +2,7 @@ import { ConsoleMonitor } from "../../../packages/sim/src/monitoring/ConsoleMoni
 import { loadAuthConfig } from "./auth/config";
 import { secureRandom } from "./briefs/draw";
 import { loadBriefSettings } from "./briefs/briefSettings";
-import { writeFreshBriefs, writeRiddle } from "./briefs/poolWriter";
+import { writeFreshBriefs, writeHint, writeRiddle } from "./briefs/poolWriter";
 import { loadPool, type Pool, type PoolBrief } from "./briefs/pool";
 import { randomBytes } from "node:crypto";
 import { loadMistralConfig } from "./briefs/mistralConfig";
@@ -113,6 +113,7 @@ const market = createMarketServer({
           seed: briefSeed,
           rerolls: briefSettings.settings.rerolls,
           riddle: (brief: PoolBrief) => writeRiddle(mistralConfig, liveFetch, pool, brief),
+          hint: (brief: PoolBrief, userId: number, n: number, have: string[]) => writeHint(mistralConfig, liveFetch, pool, brief, userId, n, have),
           ...(mistralConfig && briefSettings.settings.freshBriefs ? { fresh: () => writeFreshBriefs(mistralConfig, liveFetch, pool, secureRandom) } : {}),
         } } : {}),
   ...(process.env.DAY_START ? { startAt: process.env.DAY_START } : {}),

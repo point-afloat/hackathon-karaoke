@@ -2,7 +2,7 @@
 // builds the DOM from them with textContent only.
 // The player's own brief, of any of three shapes: one of the pool (the current one), a problem of the earlier generator, or an older brief of parts.
 export type MyBrief =
-  | { kind: "pool"; title: string; tagline: string; constraint: string; hostingRules: string[]; rerollsLeft: number; riddle: string }
+  | { kind: "pool"; title: string; tagline: string; constraint: string; hostingRules: string[]; rerollsLeft: number; hints: string[]; riddle: string }
   | { kind: "problem"; title: string; problem: string; question: string; constraints: string[]; hostingRules: string[]; riddle: string }
   | { kind: "parts"; product: string; audience: string; twist: string; articles: string[]; riddle: string };
 export type Riddle = { login: string; riddle: string };
@@ -40,7 +40,8 @@ export function parseMyBrief(body: unknown): MyBrief | undefined {
     const left = outer?.["rerollsLeft"];
     const rerollsLeft = left === undefined ? 0 : typeof left === "number" && Number.isInteger(left) && left >= 0 ? left : undefined;
     if (title === undefined || tagline === undefined || constraint === undefined || !hostingRules || rerollsLeft === undefined) return undefined;
-    return { kind: "pool", title, tagline, constraint, hostingRules, rerollsLeft, riddle };
+    const hints = Array.isArray(outer?.["hints"]) ? (outer["hints"] as unknown[]).flatMap((h) => (typeof h === "string" && h.trim() !== "" ? h : [])) : []; // older servers have none
+    return { kind: "pool", title, tagline, constraint, hostingRules, rerollsLeft, hints, riddle };
   }
   if (brief["kind"] === "problem") {
     const title = text(brief["title"]);
@@ -109,6 +110,7 @@ export function briefLines(brief: MyBrief): { label: string; value: string }[] {
       { label: "Your brief", value: brief.title },
       { label: "In short", value: brief.tagline },
       { label: "Constraint", value: brief.constraint },
+      ...brief.hints.map((hint, i) => ({ label: `Hint ${i + 1}`, value: hint })),
       ...brief.hostingRules.map((rule, i) => ({ label: `Hosting rule ${i + 1}`, value: rule })),
     ];
   }

@@ -12,6 +12,8 @@ describe("the pool file", () => {
     expect(real.tombolaTwists).toHaveLength(25);
     expect(real.hostingRules).toHaveLength(6);
     expect(new Set(real.briefs.map((b) => b.id)).size).toBe(25);
+    expect(real.hintFallbacks).toHaveLength(10);
+    expect(real.hintPrompt).toContain("{title}");
   });
 
   it("names the field of each broken case", () => {
@@ -24,6 +26,12 @@ describe("the pool file", () => {
       ["twin ids", (o) => { o.briefs[4].id = o.briefs[0].id; }, "briefs[4].id"],
       ["no briefs", (o) => { o.briefs = []; }, "briefs"],
       ["riddle prompt without {title}", (o) => { o.riddlePrompt = "Write a riddle about {tagline}"; }, "riddlePrompt"],
+      ["no hint prompt", (o) => { delete o.hintPrompt; }, "hintPrompt"],
+      ["hint prompt without {tagline}", (o) => { o.hintPrompt = "A hint for {title}"; }, "hintPrompt"],
+      ["no hint fallbacks", (o) => { delete o.hintFallbacks; }, "hintFallbacks"],
+      ["too few hint fallbacks", (o) => { o.hintFallbacks = o.hintFallbacks.slice(0, 4); }, "hintFallbacks"],
+      ["a hint fallback too short", (o) => { o.hintFallbacks[2] = "Too short"; }, "hintFallbacks[2]"],
+      ["a hint fallback too long", (o) => { o.hintFallbacks[1] = Array(41).fill("word").join(" "); }, "hintFallbacks[1]"],
       ["fresh prompt without {n}", (o) => { o.freshPrompt = "Write briefs like {examples}"; }, "freshPrompt"],
     ];
     for (const [name, change, field] of cases) {

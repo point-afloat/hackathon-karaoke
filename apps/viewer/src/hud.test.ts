@@ -34,16 +34,16 @@ function recording(coins: (number | undefined)[], events: any[][] = []): ViewRec
 describe("the tokens", () => {
   it("add up the coins of all workers", () => {
     expect(totalTokens(tickView(recording([10, 5]), 0))).toBe(15);
-    expect(tokensText(15)).toBe("15 Tokens");
+    expect(tokensText(15)).toBe("15 Team Tokens");
   });
 
   it("count a worker without coins, as older recordings have none, and no workers, as 0", () => {
     expect(totalTokens(tickView(recording([undefined, 3]), 0))).toBe(3);
-    expect(tokensText(totalTokens(tickView(recording([]), 0)))).toBe("0 Tokens");
+    expect(tokensText(totalTokens(tickView(recording([]), 0)))).toBe("0 Team Tokens");
   });
 
   it("show whole numbers", () => {
-    expect(tokensText(12.9)).toBe("12 Tokens");
+    expect(tokensText(12.9)).toBe("12 Team Tokens");
   });
 });
 
@@ -53,7 +53,7 @@ describe("hudTexts", () => {
   it("gives the title, the default badge and the tokens", () => {
     const rec = recording([4, 6]);
     const texts = hudTexts(tickView(rec, 0), rec, 0, undefined);
-    expect(texts).toMatchObject({ title: "LE SOUK-MERCATINO", badge: "Day 1 / Hackathon", tokens: "10 Tokens" });
+    expect(texts).toMatchObject({ title: "LE SOUK-MERCATINO", badge: "Day 1 / Hackathon", tokens: "10 Team Tokens" });
   });
 
   it("shows the tick when there is no clock, and the date and time when there is one", () => {

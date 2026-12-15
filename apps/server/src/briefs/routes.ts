@@ -13,6 +13,8 @@ export type BriefOptions = {
   rerolls?: number; // how often a player may draw again (default 3)
   riddle?: (brief: PoolBrief) => Promise<string>; // writes the public riddle (see writeRiddle); a generic riddle when not given
   fresh?: () => Promise<PoolBrief[]>; // writes fresh briefs for the pool (see writeFreshBriefs); none when not given
+  // Writes a hint for a brief of the pool (see writeHint): the generic nudges of the file when not given. Used by the hint route.
+  hint?: (brief: PoolBrief, userId: number, n: number, have: string[]) => Promise<string>;
   now?: () => number;
   // Told that this player asked for their surprise (a POST), whether or not they already had a brief: only who, never what.
   onTaken?: (userId: number) => void;
@@ -54,12 +56,12 @@ export function createBriefRoutes(options: BriefOptions & { sessionOf: (req: Inc
 
   // What the owner sees of a stored brief. The hosting rules come from the file each time (not stored); a brief of the pool also says
   // how many re-rolls are left.
-  const view = (stored: { brief: Brief; riddle: string; drawnAt: number; rerolls?: number }) => ({
+  const view = (stored: { userId: number; brief: Brief; riddle: string; drawnAt: number; rerolls?: number }) => ({
     brief: stored.brief,
     riddle: stored.riddle,
     drawnAt: stored.drawnAt,
     ...(isPoolBrief(stored.brief) || isProblemBrief(stored.brief) ? { hostingRules: pool.hostingRules } : {}),
-    ...(isPoolBrief(stored.brief) ? { rerollsLeft: Math.max(0, maxRerolls - (stored.rerolls ?? 0)) } : {}),
+    ...(isPoolBrief(stored.brief) ? { rerollsLeft: Math.max(0, maxRerolls - (stored.rerolls ?? 0)), hints: store.hintsOf(stored.userId, stored.brief.id) } : {}),
   });
 
   const toPick = (pair: { brief: PoolBrief; constraint: string }): PoolPick => ({ kind: "pool", id: pair.brief.id, title: pair.brief.title, tagline: pair.brief.tagline, constraint: pair.constraint });

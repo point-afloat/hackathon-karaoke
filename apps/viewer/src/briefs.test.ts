@@ -131,6 +131,7 @@ describe("a brief of the pool", () => {
       constraint: "must have a panic button",
       hostingRules: ["Use one Docker container.", "Use one public port."],
       rerollsLeft: 2,
+      hints: [],
       riddle: "R3",
     });
   });
@@ -169,5 +170,18 @@ describe("rerollMyBrief", () => {
     expect(await rerollMyBrief(ROUTES({ "POST /api/brief/reroll": reply(409, { error: "no re-rolls left" }) }))).toBeUndefined();
     expect(await rerollMyBrief(ROUTES({ "POST /api/brief/reroll": reply(401, { error: "x" }) }))).toBeUndefined();
     expect(await rerollMyBrief(async () => { throw new Error("offline"); })).toBeUndefined();
+  });
+});
+
+describe("hints in the brief of the pool", () => {
+  const withHints = { ...POOL, hints: ["Start with the boring part.", "", 5, "Name it after the cat."] };
+  it("are read in order, leaving out what is not a text, and none from an older server", () => {
+    expect(parseMyBrief(withHints)).toMatchObject({ hints: ["Start with the boring part.", "Name it after the cat."] });
+    expect(parseMyBrief(POOL)).toMatchObject({ hints: [] });
+    expect(parseMyBrief({ ...POOL, hints: "x" })).toMatchObject({ hints: [] });
+  });
+  it("are listed under the brief, before the hosting rules", () => {
+    const labels = briefLines(parseMyBrief(withHints)!).map((l) => l.label);
+    expect(labels).toEqual(["Your brief", "In short", "Constraint", "Hint 1", "Hint 2", "Hosting rule 1", "Hosting rule 2"]);
   });
 });

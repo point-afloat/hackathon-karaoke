@@ -16,6 +16,8 @@ import type { SimRecorder } from "../../../packages/sim/src/recording/SimRecorde
 import { createAuthRoutes, type AuthOptions } from "./auth/routes";
 import { createAvatarRoutes, type AvatarOptions } from "./avatars/routes";
 import { createBriefRoutes, type BriefOptions } from "./briefs/routes";
+import { createHintRoutes } from "./briefs/hintRoutes";
+import { loadPool } from "./briefs/pool";
 import { createTombolaRoutes, type TombolaOptions } from "./tombola/routes";
 import { createPreferenceRoutes } from "./preferences/routes";
 import { createPurchaseRoutes } from "./purchase/routes";
@@ -228,6 +230,20 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
   // who has asked La Befana for their surprise in this opening (a player with a brief from an earlier day still has to come to her)
   const tookSurprise = new Set<number>();
   const briefRoutes = authRoutes && options.briefs ? createBriefRoutes({ ...options.briefs, sessionOf: authRoutes.sessionOf, onTaken: (id) => tookSurprise.add(id) }) : undefined;
+
+  // hints for the player's own brief, bought at the fortune teller (the coins are taken by the sim; the text stays here)
+  const hintRoutes = authRoutes && options.briefs
+    ? createHintRoutes({
+        sessionOf: authRoutes.sessionOf,
+        store: options.briefs.store,
+        pool: options.briefs.pool ?? loadPool(),
+        state: () => run.state(),
+        push: (input) => queue.push(input),
+        take: (player) => playerLimit.take(player),
+        readBody,
+        ...(options.briefs.hint ? { write: options.briefs.hint } : {}),
+      })
+    : undefined;
 
   const tombolaRoutes = authRoutes && options.tombola ? createTombolaRoutes({ ...options.tombola, sessionOf: authRoutes.sessionOf }) : undefined;
 
@@ -462,6 +478,10 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
 
     if (authRoutes?.matches(method, pathname)) {
       authRoutes.handle(req, res, pathname).catch(fail);
+      return;
+    }
+    if (hintRoutes?.matches(method, pathname)) {
+      hintRoutes.handle(req, res, method).catch(fail);
       return;
     }
     if (briefRoutes?.matches(method, pathname)) {

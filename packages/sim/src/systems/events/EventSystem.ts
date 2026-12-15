@@ -4,6 +4,7 @@ import type { EventProducer } from "./EventProducers/EventProducer";
 import type { SimState } from "../../types/simstate";
 import { BEFANA_LEAVE_TICKS } from "../../types/market";
 import { boughtCount, goodById, whyNot } from "../../goods/goods";
+import { HINT_PRICE, whyNoHint } from "../../goods/hints";
 import { STAMINA_MAX } from "../../types/taskKinds";
 import { TEST_STALL } from "../../types/testStall";
 import { EMPTY_TREE, MAX_ORNAMENTS } from "../../types/tree";
@@ -212,6 +213,15 @@ export class EventSystem {
           };
           break;
         }
+
+        case "hint_buy":
+          // checked again against the state as it is now: an earlier event of this tick may have spent the coins or the last hint
+          if (whyNoHint(next, event.workerId)) break;
+          next = {
+            ...next,
+            Workers: next.Workers.map((w) => (w.id === event.workerId ? { ...w, coins: (w.coins ?? 0) - HINT_PRICE, hints: (w.hints ?? 0) + 1 } : w)),
+          };
+          break;
 
         case "worker_level_up":
           // made by the worker system and already in the state: nothing to apply

@@ -85,3 +85,10 @@ The player cards SHALL show each elf's coins, and the ticker SHALL show a messag
 #### Scenario: A purchase message
 - **WHEN** the viewer buys mulled wine
 - **THEN** the ticker shows a message naming it and the coins on the card go down
+
+### Requirement: A bought hint is announced without its text
+The ticker SHALL say that an elf asked the fortune teller for a hint, from the public event, and SHALL NOT show the hint. The brief panel SHALL show the owner's hints under the brief.
+
+#### Scenario: The ticker
+- **WHEN** a hint is bought
+- **THEN** the ticker names the player and says they asked the fortune teller for a hint, with no hint text

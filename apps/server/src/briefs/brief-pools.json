@@ -18,6 +18,19 @@
   ],
   "riddlePrompt": "Write a riddle of at most 20 words that hints at this hackathon brief without naming any of its key words: '{title}: {tagline}'. Playful, workplace-friendly. Return JSON: { riddle }.",
   "freshPrompt": "Write {n} new one-liner hackathon briefs in exactly the style of these examples: {examples}. Each is a Christmas-season twist on everyday life: a well-known service or a familiar role (translator, referee, museum, complaint department) applied to a Christmas situation, with a tagline of at most 15 words that paints the problem, not a solution. Funny on sight, buildable as a small web app in about 5 hours, workplace-friendly, no jokes about nationalities or religion, never about the hackathon's own Christmas market. Do not reuse any example's service or situation. Return JSON: { briefs: [{ title, tagline }] }.",
+  "hintPrompt": "Give one short, concrete creative idea (at most 35 words) that could help a hackathon team start on this brief: '{title}: {tagline}'. Suggest an angle, a twist or a first step, not a full solution. Playful, workplace-friendly, no mention of the technology stack. Return JSON: { hint }.",
+  "hintFallbacks": [
+    "Start with the one person who would use this at the worst possible moment, and build only what helps them in that moment.",
+    "Pick the most boring part of the problem and make it delightful: a sound, a joke, a tiny animation.",
+    "Build the ending first: what does the happiest user see on screen, and what is the shortest path to that screen?",
+    "Imagine a grumpy elf is your only user. What one feature would make them smile and tell a friend?",
+    "Cut everything except one core action, then spend the saved time making that single action feel great.",
+    "Ask what would be funny if it went wrong, then make sure it can only go wrong in that funny way.",
+    "Borrow a trick from a board game or a puzzle and let it decide how your idea works.",
+    "Give your idea a tiny personality with a name and a voice, and let it speak to the user in every message.",
+    "Make a version that works with no sign-up and no setup at all, and see what is left that you still need.",
+    "Show something useful in the first five seconds, then let the rest of the idea unfold from there."
+  ],
   "briefs": [
     {
       "id": "tinder-for-secret-santa",

@@ -66,6 +66,8 @@ function eventLine(event: SimEvent): string {
       return `${head} worker ${shortId(event.workerId)} bin ${event.bin}`;
     case "ornament_hang":
       return `${head} worker ${shortId(event.workerId)}`;
+    case "hint_buy":
+      return `${head} worker ${shortId(event.workerId)}`;
     case "item_buy":
       return `${head} worker ${shortId(event.workerId)} bought ${event.itemId} at stall ${shortId(event.stallId)}`;
     case "stall_add":

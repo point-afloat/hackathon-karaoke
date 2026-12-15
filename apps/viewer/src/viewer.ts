@@ -1,7 +1,7 @@
 import { type Clock } from "./clock.js";
 import { KIND_LABELS, loadPreferences, move, savePreferences, toggleNever, type Draft } from "./preferences.js";
 import { cardsOf, nameOfPlayer, parsePlayers, type PlayerInfo } from "./cards.js";
-import { PANEL_TITLES, closedPanels, hudTexts, onKey, togglePanel, type HudTexts, type PanelName, type PanelState } from "./hud.js";
+import { PANEL_TITLES, closedPanels, hudTexts, totalTokens, onKey, togglePanel, type HudTexts, type PanelName, type PanelState } from "./hud.js";
 import { actionFor, sendDebugAction, type Press } from "./debugPanel.js";
 import { STRIPES_INDEX, drawScene } from "./draw.js";
 import { drawTentInterior } from "./drawTentInterior.js";
@@ -15,6 +15,7 @@ import { befanaHint, chainFor, nextStep, withCustomising, surpriseDrawing, surpr
 import { PREVIEW_STEPS, previewTree, treeSettingsOf } from "./treeLights.js";
 import { CHOIR_AUDIENCE, CHOIR_STANDOFF, Crowd, Facings, HEIGHT, TENT, WIDTH, Walkers, stallAt, type Point } from "./layout.js";
 import { LiveFeed, type Snapshot } from "./live.js";
+import { askForHint, hintOffer, loadHints, refusedHint, type MyHints } from "./hints.js";
 import { boughtMessage, buyGood, loadGoods, refusedMessage, shopRows, type Goods, type Me as ShopMe } from "./shop.js";
 import { briefLines, drawMyBrief, loadBriefState, rerollMyBrief, type BriefState } from "./briefs.js";
 import { authView, loadAuthState, pageFor, signOut, type AuthState } from "./me.js";
@@ -626,7 +627,7 @@ async function showPreferences(draftIn?: Draft): Promise<void> {
   const draft = state.draft;
   const meta = document.createElement("p");
   meta.className = "meta";
-  meta.textContent = `Tokens ${draft.coins} \u00b7 Stamina ${draft.stamina}/100. Tasks higher up are taken first; "never" tasks are left alone.`;
+  meta.textContent = `Your coins ${draft.coins} \u00b7 Stamina ${draft.stamina}/100. Tasks higher up are taken first; "never" tasks are left alone.`;
   const list = document.createElement("ol");
   for (const row of draft.rows) {
     const item = document.createElement("li");
@@ -929,6 +930,7 @@ function startSceneLoop(): void {
       marketOpenNow = view.market ? view.market.open : true;
       stepChain();
       if (mode !== "stall") showShop(undefined, view);
+      showHintPanel(mode === "tent" && tent.fortune !== undefined, view);
       if (mode === "stall") {
         const inside = model.stalls.find((s) => s.slot === insideSlot);
         drawStallInterior(ctx, { slot: insideSlot, fraction: inside?.fraction ?? 1, boosted: inside?.boosted ?? false }, now / 1000, sprites, stallInside(insideSlot));
@@ -1252,7 +1254,7 @@ function showShop(inside: { index: number; id: string; stock: number } | undefin
   const worker = myWorkerId === undefined ? undefined : view.workers.find((w) => w.id === myWorkerId);
   const me: ShopMe | undefined = worker ? { workerId: worker.id, coins: Math.floor(worker.coins), bought: worker.bought ?? {} } : undefined;
   const rows = shopRows(goodsList, inside.index, inside.stock, signedInNow, me);
-  const signature = JSON.stringify([inside.id, rows, me?.coins]);
+  const signature = JSON.stringify([inside.id, rows, me?.coins, Math.floor(totalTokens(view))]);
   box.hidden = rows.length === 0;
   if (signature === shopShown) return;
   shopShown = signature;
@@ -1262,7 +1264,7 @@ function showShop(inside: { index: number; id: string; stock: number } | undefin
   if (me) {
     const coins = document.createElement("p");
     coins.className = "coins";
-    coins.textContent = `Your coins: ${me.coins}`;
+    coins.textContent = `Your coins: ${me.coins} (the Team Tokens at the top are everyone's together: ${Math.floor(totalTokens(view))})`;
     box.append(coins);
   }
   for (const row of rows) {
@@ -1293,6 +1295,85 @@ function showShop(inside: { index: number; id: string; stock: number } | undefin
     }
     box.append(item);
   }
+}
+
+// The fortune teller's offer: after a click on the crystal ball a small panel asks for a hint (coins from the elf's frame, a busy sign while it
+// is written) and shows the player's hints. The text is private to the player: it is only drawn here and in the brief panel, never kept anywhere else.
+let myHints: MyHints | undefined;
+let askedHints = false;
+let hintBusy = false;
+let hintNote: string | undefined;
+let hintShown = "";
+function showHintPanel(show: boolean, view: TickView): void {
+  const box = el("hint-panel");
+  if (!show || !signedInNow) {
+    box.hidden = true;
+    hintShown = "";
+    return;
+  }
+  if (!askedHints) {
+    askedHints = true; // once; the server also delivers a hint that was paid for and not kept
+    void loadHints((url, init) => fetch(url, init)).then((h) => {
+      if (h) myHints = h;
+    });
+  }
+  findMyWorkerId();
+  const worker = myWorkerId === undefined ? undefined : view.workers.find((w) => w.id === myWorkerId);
+  const elf = worker ? { coins: Math.floor(worker.coins), hints: worker.hints ?? 0 } : undefined;
+  const offer = hintOffer(signedInNow, !needsBrief, elf, myHints?.price);
+  box.hidden = offer === undefined;
+  const signature = JSON.stringify([offer, hintBusy, hintNote, myHints?.hints, elf?.coins]);
+  if (signature === hintShown) return;
+  hintShown = signature;
+  const heading = document.createElement("h3");
+  heading.textContent = "The fortune teller";
+  box.replaceChildren(heading);
+  if (hintBusy) {
+    const line = document.createElement("p");
+    line.className = "busy-line";
+    line.append(busySign(), " She is gazing into the ball ...");
+    box.append(line);
+  } else if (offer) {
+    const ask = document.createElement("button");
+    ask.type = "button";
+    ask.textContent = offer.label;
+    if (offer.reason) {
+      ask.disabled = true;
+      const why = document.createElement("p");
+      why.className = "reason";
+      why.textContent = offer.reason;
+      box.append(ask, why);
+    } else {
+      ask.addEventListener("click", () => {
+        hintBusy = true;
+        hintNote = undefined;
+        void askForHint((url, init) => fetch(url, init)).then((result) => {
+          hintBusy = false;
+          if (result.ok) {
+            myHints = result;
+            void showBriefs(true); // the hint is kept under the brief too
+          } else hintNote = refusedHint(result.reason);
+        });
+      });
+      box.append(ask);
+    }
+  }
+  if (hintNote) {
+    const note = document.createElement("p");
+    note.className = "reason";
+    note.textContent = hintNote;
+    box.append(note);
+  }
+  (myHints?.hints ?? []).forEach((hint, i) => {
+    const item = document.createElement("div");
+    item.className = "good";
+    const name = document.createElement("b");
+    name.textContent = `Hint ${i + 1}`;
+    const text = document.createElement("span");
+    text.textContent = hint;
+    item.append(name, text);
+    box.append(item);
+  });
 }
 
 // The tombola: drawn numbers and prizes for everyone, the own card and amendment for a

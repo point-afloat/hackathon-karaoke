@@ -53,6 +53,10 @@ export interface BriefStore {
   // The fresh briefs Mistral wrote for the pool, kept across restarts.
   freshBriefs(): { id: string; title: string; tagline: string }[];
   saveFresh(briefs: { id: string; title: string; tagline: string }[]): void;
+  // Hints bought from the fortune teller, private to the owner: saved with the brief they were written for, in the order bought.
+  saveHint(userId: number, briefId: string, text: string): number; // gives the number of the hint (1, 2, 3)
+  hintsOf(userId: number, briefId: string): string[]; // the hints for this brief, oldest first
+  hintCount(userId: number): number; // all hints stored for the player, whatever the brief
   close(): void;
 }
 
@@ -93,6 +97,16 @@ export function openBriefStore(path: string): BriefStore {
   const allBriefs = db.prepare("select user_id, brief from briefs");
   // the riddle list reads only the public columns
   const publicRiddles = db.prepare("select login, riddle from briefs order by drawn_at, user_id");
+  db.exec(`create table if not exists hints (
+    user_id integer not null,
+    n integer not null,
+    brief_id text not null,
+    text text not null,
+    primary key (user_id, n)
+  )`);
+  const hintInsert = db.prepare("insert into hints (user_id, n, brief_id, text) values (?, ?, ?, ?)");
+  const hintSelect = db.prepare("select text from hints where user_id = ? and brief_id = ? order by n");
+  const hintTotal = db.prepare("select count(*) as c from hints where user_id = ?");
   const freshSelect = db.prepare("select id, title, tagline from fresh_briefs order by rowid");
   const freshInsert = db.prepare("insert or ignore into fresh_briefs (id, title, tagline) values (?, ?, ?)");
 
@@ -136,6 +150,13 @@ export function openBriefStore(path: string): BriefStore {
     saveFresh(briefs) {
       for (const b of briefs) freshInsert.run(b.id, b.title, b.tagline);
     },
+    saveHint(userId, briefId, text) {
+      const n = ((hintTotal.get(userId) as { c: number }).c ?? 0) + 1;
+      hintInsert.run(userId, n, briefId, text);
+      return n;
+    },
+    hintsOf: (userId, briefId) => (hintSelect.all(userId, briefId) as { text: string }[]).map((r) => r.text),
+    hintCount: (userId) => (hintTotal.get(userId) as { c: number }).c,
     close: () => db.close(),
   };
 }

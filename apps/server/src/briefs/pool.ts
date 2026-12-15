@@ -10,6 +10,8 @@ export type Pool = {
   hostingRules: string[];
   riddlePrompt: string;
   freshPrompt: string;
+  hintPrompt: string;
+  hintFallbacks: string[];
   briefs: PoolBrief[];
   constraints: string[];
   tombolaTwists: string[];
@@ -37,6 +39,22 @@ const withPlaceholders = (value: unknown, field: string, placeholders: string[])
   return t;
 };
 
+// Hints a player can buy from the fortune teller: the prompt for Mistral and the generic nudges used when it fails.
+export const HINT_FALLBACK_MIN = 5;
+export const HINT_MAX_WORDS = 40;
+export const HINT_MIN_WORDS = 3;
+const wordCount = (value: string): number => value.trim().split(/\s+/).length;
+
+function hintFallbacks(value: unknown): string[] {
+  const list = texts(value, "hintFallbacks");
+  if (list.length < HINT_FALLBACK_MIN) fail("hintFallbacks", `must have at least ${HINT_FALLBACK_MIN} entries`);
+  list.forEach((entry, i) => {
+    const n = wordCount(entry);
+    if (n < HINT_MIN_WORDS || n > HINT_MAX_WORDS) fail(`hintFallbacks[${i}]`, `must be ${HINT_MIN_WORDS} to ${HINT_MAX_WORDS} words`);
+  });
+  return list;
+}
+
 export function validatePool(raw: unknown): Pool {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return fail("the file", "must be a JSON object");
   const o = raw as Record<string, unknown>;
@@ -57,6 +75,8 @@ export function validatePool(raw: unknown): Pool {
     hostingRules: texts(o["hostingRules"], "hostingRules"),
     riddlePrompt: withPlaceholders(o["riddlePrompt"], "riddlePrompt", ["{title}", "{tagline}"]),
     freshPrompt: withPlaceholders(o["freshPrompt"], "freshPrompt", ["{n}", "{examples}"]),
+    hintPrompt: withPlaceholders(o["hintPrompt"], "hintPrompt", ["{title}", "{tagline}"]),
+    hintFallbacks: hintFallbacks(o["hintFallbacks"]),
     briefs,
     constraints: texts(o["constraints"], "constraints"),
     tombolaTwists: texts(o["tombolaTwists"], "tombolaTwists"),

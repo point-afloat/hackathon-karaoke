@@ -8,7 +8,7 @@ export type HudTexts = {
   clock: string; // the date and time, or the tick when the run has no clock
   title: string;
   badge: string;
-  tokens: string; // "128 Tokens"
+  tokens: string; // "128 Team Tokens": the whole team's coins, not the viewer's own
   messages: string[]; // the latest messages, oldest first
 };
 
@@ -19,7 +19,7 @@ export const TICKER_LINES = 2;
 // The team's coins: the sum over the workers at this position, whole numbers.
 export const totalTokens = (view: TickView): number => view.workers.reduce((sum, w) => sum + w.coins, 0);
 
-export const tokensText = (tokens: number): string => `${Math.floor(tokens)} Tokens`;
+export const tokensText = (tokens: number): string => `${Math.floor(tokens)} Team Tokens`;
 
 export function hudTexts(
   view: TickView,
