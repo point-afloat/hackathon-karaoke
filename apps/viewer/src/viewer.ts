@@ -15,7 +15,7 @@ import { befanaHint, chainFor, nextStep, withCustomising, surpriseFailed, surpri
 import { PREVIEW_STEPS, previewTree, treeSettingsOf } from "./treeLights.js";
 import { CHOIR_AUDIENCE, CHOIR_STANDOFF, Crowd, Facings, HEIGHT, TENT, WIDTH, Walkers, stallAt, type Point } from "./layout.js";
 import { LiveFeed, type Snapshot } from "./live.js";
-import { briefLines, drawMyBrief, loadBriefState, type BriefState } from "./briefs.js";
+import { briefLines, drawMyBrief, loadBriefState, rerollMyBrief, type BriefState } from "./briefs.js";
 import { authView, loadAuthState, pageFor, signOut, type AuthState } from "./me.js";
 import { cardCells, drawNext, loadTombolaState, prizeLine } from "./tombola.js";
 import { loadAtlas, type SpriteAtlas } from "./sprites.js";
@@ -1159,6 +1159,20 @@ async function showBriefs(signedIn: boolean): Promise<void> {
       list.append(dt, dd);
     }
     box.append(title("Your secret brief (only you can see this)"), list);
+    if (state.mine.kind === "pool" && state.mine.rerollsLeft > 0) {
+      const again = document.createElement("button");
+      again.type = "button";
+      again.textContent = `Draw another (${state.mine.rerollsLeft} left)`;
+      again.addEventListener("click", () => {
+        again.disabled = true;
+        void rerollMyBrief((url, init) => fetch(url, init)).then(() => showBriefs(true));
+      });
+      box.append(again);
+    } else if (state.mine.kind === "pool") {
+      const none = document.createElement("p");
+      none.textContent = "No more draws left: this brief is yours.";
+      box.append(none);
+    }
   }
   if (state.riddles.length > 0) {
     const list = document.createElement("ul");
@@ -1297,6 +1311,7 @@ async function main(): Promise<void> {
   panels = setupPanels(
     (name) => {
       if (name === "gear") void showPreferences();
+      if (name === "brief") void showBriefs(signedInNow); // read again: always the stored brief, fresh from the server
       if (name === "guide") openGuide();
     },
     (name) => {

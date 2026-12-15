@@ -53,7 +53,7 @@ export const closePanel = (_state: PanelState): PanelState => ({ open: undefined
 export const onKey = (state: PanelState, key: string): PanelState => (key === "Escape" ? closePanel(state) : state);
 
 export const PANEL_TITLES: Record<PanelName, string> = {
-  brief: "Brief and riddles",
+  brief: "Your brief and the riddles",
   tombola: "Tombola",
   gear: "Settings",
   creator: "Make your elf",

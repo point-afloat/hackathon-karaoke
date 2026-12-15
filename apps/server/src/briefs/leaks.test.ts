@@ -6,7 +6,7 @@ import { loadAuthConfig } from "../auth/config";
 import type { FetchLike } from "../auth/github";
 import { SESSION_COOKIE, STATE_COOKIE } from "../auth/session";
 import { sseReader, startTestMarket } from "../testHelpers";
-import { loadGenerator } from "./generator";
+import { loadPool } from "./pool";
 import { openBriefStore } from "./store";
 
 const settings = loadAuthConfig({
@@ -28,8 +28,8 @@ const fakeGitHub: FetchLike = async (url, init) => {
 
 // Every text a brief can be made of: none may show up anywhere but in its owner's answers.
 // The riddle is public by design and the template brief's riddles hint at nothing; the rest is private.
-const data = loadGenerator();
-const PART_TEXTS = [...data.services, ...data.items, ...data.constraints.tech, ...data.constraints.absurd];
+const pool = loadPool();
+const PART_TEXTS = [...pool.briefs.flatMap((b) => [b.title, b.tagline]), ...pool.constraints];
 
 let dir: string | undefined;
 afterEach(() => {

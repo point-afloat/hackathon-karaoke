@@ -36,5 +36,5 @@ export type SurpriseView =
   | { kind: "failed"; text: string; button: string };
 
 export const surpriseOffer = (): SurpriseView => ({ kind: "offer", text: "Come closer, little elf! La Befana has something just for you, and only for you.", button: "Take my surprise" });
-export const surpriseTaken = (brief: MyBrief): SurpriseView => ({ kind: "taken", text: "There it is. Keep it secret, keep it safe!", lines: briefLines(brief), button: "Continue" });
+export const surpriseTaken = (brief: MyBrief): SurpriseView => ({ kind: "taken", text: "There it is. Keep it secret, keep it safe! You can read it again any time with the briefcase button at the top.", lines: briefLines(brief), button: "Continue" });
 export const surpriseFailed = (): SurpriseView => ({ kind: "failed", text: "The bag is stuck. Try again in a moment, or take your surprise later in the brief panel.", button: "Try again" });

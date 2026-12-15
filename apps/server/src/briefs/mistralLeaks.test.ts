@@ -3,9 +3,9 @@ import { loadAuthConfig } from "../auth/config";
 import type { FetchLike } from "../auth/github";
 import { SESSION_COOKIE, STATE_COOKIE } from "../auth/session";
 import { startTestMarket } from "../testHelpers";
-import { loadGenerator } from "./generator";
-import { createStitcher } from "./mistral";
-import { withTemplateFallback } from "./riddleMaker";
+import { loadPool } from "./pool";
+import { writeFreshBriefs, writeRiddle } from "./poolWriter";
+import { secureRandom } from "./draw";
 import { openBriefStore } from "./store";
 
 const TOKEN = "LEAKCHECK-mistral-api-key-8899";
@@ -18,7 +18,8 @@ const settings = loadAuthConfig({
 });
 if (!settings.enabled) throw new Error("test config must be valid");
 const config = settings.config;
-const data = loadGenerator();
+const pool = loadPool();
+const mistralConfig = { token: TOKEN, model: "m" };
 
 const github: FetchLike = async (url, init) => {
   if (url.includes("access_token")) return new Response(JSON.stringify({ access_token: "t" }));
@@ -44,7 +45,7 @@ describe("the Mistral token stays secret", () => {
       const store = openBriefStore(":memory:");
       const s = await startTestMarket({
         auth: { config, fetch: github, randomState: () => "st" },
-        briefs: { store, data, stitch: withTemplateFallback(createStitcher({ token: TOKEN, model: "m" }, data, mistral), data) },
+        briefs: { store, riddle: (b) => writeRiddle(mistralConfig, mistral, pool, b), fresh: () => writeFreshBriefs(mistralConfig, mistral, pool, secureRandom) },
       });
       try {
         const cb = await fetch(`${s.url}/auth/callback?code=c&state=st`, { redirect: "manual", headers: { cookie: `${STATE_COOKIE}=st` } });
@@ -61,7 +62,7 @@ describe("the Mistral token stays secret", () => {
           ...logged,
         ];
         for (const text of outputs) expect(text).not.toContain(TOKEN);
-        expect(logged.some((l) => l.includes("using the template"))).toBe(true);
+        expect(logged.some((l) => l.includes("using a generic riddle"))).toBe(true);
       } finally {
         await s.market.close();
         store.close();

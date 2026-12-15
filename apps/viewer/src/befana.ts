@@ -6,13 +6,13 @@ import { GATE_ENTRY, Walkers, type Point } from "./layout.js";
 // where she stands to call: in front of the tree, below the choir's row, clear of the gate's arch
 export const BEFANA_SPOT: Point = { x: 160, y: 118 };
 export const BEFANA_EXIT: Point = { x: GATE_ENTRY.x, y: GATE_ENTRY.y + 5 };
-export const BEFANA_WALK_SPEED = 2.4; // she is not in a hurry: about 13 seconds from the gate to her place
-export const BEFANA_WALK_SECONDS = 15; // walking in, and the last seconds when she walks out
-export const BEFANA_LINE_SECONDS = 8; // how long one of her calls stays
+export const BEFANA_WALK_SPEED = 5; // brisk: about 6 seconds from the gate to her place
+export const BEFANA_WALK_SECONDS = 7; // walking in, and the last seconds when she walks out
+export const BEFANA_LINE_SECONDS = 4; // how long one of her calls stays
 // she hands out the surprises once she has said all her calls: from then on a player can click her
 export const BEFANA_HANDOUT_SECONDS = BEFANA_WALK_SECONDS + 5 * BEFANA_LINE_SECONDS;
 export const BEFANA_POSE_HOLD = 0.4; // seconds a new pose must last before she shows it
-export const BEFANA_GOODBYE_SECONDS = 6; // how long her goodbye stays when she sets off
+export const BEFANA_GOODBYE_SECONDS = 4; // how long her goodbye stays when she sets off
 export const BEFANA_GOODBYE = "Goodbye, little elves! Enjoy the market!";
 // a visit with no end yet lasts for ever: she waits at her place until the market opens
 export const OPEN_ENDED = Number.POSITIVE_INFINITY;

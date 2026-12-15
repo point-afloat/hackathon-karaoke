@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { briefLines, drawMyBrief, loadBriefState, parseMyBrief, parseRiddles } from "./briefs";
+import { briefLines, drawMyBrief, loadBriefState, parseMyBrief, parseRiddles, rerollMyBrief } from "./briefs";
 
 const reply = (status: number, body?: unknown) => async () => ({
   status,
@@ -111,5 +111,63 @@ describe("a brief of the new kind", () => {
     ]) expect(parseMyBrief(bad)).toBeUndefined();
     const state = await loadBriefState(ROUTES({ "GET /api/riddles": reply(200, { riddles: [] }), "GET /api/brief": reply(200, { ...NEW, brief: { kind: "problem" } }) }), true);
     expect(state).toMatchObject({ mine: "can-draw" });
+  });
+});
+
+const POOL = {
+  brief: { kind: "pool", id: "tinder-for-secret-santa", title: "Tinder for Secret Santa", tagline: "Match every giver with a gift.", constraint: "must have a panic button" },
+  riddle: "R3",
+  drawnAt: 3,
+  hostingRules: ["Use one Docker container.", "Use one public port."],
+  rerollsLeft: 2,
+};
+
+describe("a brief of the pool", () => {
+  it("is parsed with title, tagline, constraint, hosting rules and the re-rolls left", () => {
+    expect(parseMyBrief(POOL)).toEqual({
+      kind: "pool",
+      title: "Tinder for Secret Santa",
+      tagline: "Match every giver with a gift.",
+      constraint: "must have a panic button",
+      hostingRules: ["Use one Docker container.", "Use one public port."],
+      rerollsLeft: 2,
+      riddle: "R3",
+    });
+  });
+
+  it("lists the brief, what it is in short, the constraint and the hosting rules", () => {
+    expect(briefLines(parseMyBrief(POOL)!)).toEqual([
+      { label: "Your brief", value: "Tinder for Secret Santa" },
+      { label: "In short", value: "Match every giver with a gift." },
+      { label: "Constraint", value: "must have a panic button" },
+      { label: "Hosting rule 1", value: "Use one Docker container." },
+      { label: "Hosting rule 2", value: "Use one public port." },
+    ]);
+  });
+
+  it("is refused when malformed (a missing tagline, a wrong constraint, a bad count, bad rules)", () => {
+    for (const bad of [
+      { ...POOL, brief: { ...POOL.brief, tagline: undefined } },
+      { ...POOL, brief: { ...POOL.brief, constraint: 4 } },
+      { ...POOL, rerollsLeft: -1 },
+      { ...POOL, rerollsLeft: "2" },
+      { ...POOL, hostingRules: [1] },
+    ]) expect(parseMyBrief(bad)).toBeUndefined();
+    expect(parseMyBrief({ ...POOL, rerollsLeft: undefined })).toMatchObject({ rerollsLeft: 0 });
+  });
+
+  it("is shown by loadBriefState and drawMyBrief", async () => {
+    const state = await loadBriefState(ROUTES({ "GET /api/riddles": reply(200, { riddles: [] }), "GET /api/brief": reply(200, POOL) }), true);
+    expect(state).toMatchObject({ kind: "ready", mine: { kind: "pool", title: "Tinder for Secret Santa", rerollsLeft: 2 } });
+    expect(await drawMyBrief(ROUTES({ "POST /api/brief": reply(201, POOL) }))).toMatchObject({ kind: "pool" });
+  });
+});
+
+describe("rerollMyBrief", () => {
+  it("posts to the re-roll route and gives the new brief, or nothing on a refusal or an error", async () => {
+    expect(await rerollMyBrief(ROUTES({ "POST /api/brief/reroll": reply(200, { ...POOL, rerollsLeft: 1 }) }))).toMatchObject({ kind: "pool", rerollsLeft: 1 });
+    expect(await rerollMyBrief(ROUTES({ "POST /api/brief/reroll": reply(409, { error: "no re-rolls left" }) }))).toBeUndefined();
+    expect(await rerollMyBrief(ROUTES({ "POST /api/brief/reroll": reply(401, { error: "x" }) }))).toBeUndefined();
+    expect(await rerollMyBrief(async () => { throw new Error("offline"); })).toBeUndefined();
   });
 });

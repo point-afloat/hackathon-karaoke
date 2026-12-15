@@ -19,7 +19,11 @@ export type ProblemBrief = {
   constraints: string[];
 };
 
-export type Brief = ProblemBrief | OldBrief;
+// A brief of the pool (brief-pools.json): one brief of it and one constraint.
+export type PoolPick = { kind: "pool"; id: string; title: string; tagline: string; constraint: string };
+
+export type Brief = PoolPick | ProblemBrief | OldBrief;
+export const isPoolBrief = (brief: Brief): brief is PoolPick => (brief as PoolPick).kind === "pool";
 export const isProblemBrief = (brief: Brief): brief is ProblemBrief => (brief as ProblemBrief).kind === "problem";
 
 export type StoredBrief = {
@@ -28,6 +32,7 @@ export type StoredBrief = {
   brief: Brief;
   riddle: string;
   drawnAt: number; // milliseconds since the epoch
+  rerolls?: number; // how often the player drew again (0 when not given)
 };
 
 export type PublicRiddle = { login: string; riddle: string };
@@ -39,10 +44,19 @@ export interface BriefStore {
   save(entry: StoredBrief): StoredBrief;
   // What anyone may see: the login and the riddle, never the brief.
   riddles(): PublicRiddle[];
+  // The briefs and constraints of the pool that players other than `exceptUserId` hold (rows of the pool kind only).
+  held(exceptUserId?: number): { briefIds: Set<string>; constraints: Set<string> };
+  // The player gives up their brief for another: the new brief, the riddle and the new count of re-rolls.
+  replace(userId: number, brief: Brief, riddle: string, rerolls: number): void;
+  // The riddle that was written after the draw, kept only while the player still holds that pool brief.
+  setRiddle(userId: number, briefId: string, riddle: string): void;
+  // The fresh briefs Mistral wrote for the pool, kept across restarts.
+  freshBriefs(): { id: string; title: string; tagline: string }[];
+  saveFresh(briefs: { id: string; title: string; tagline: string }[]): void;
   close(): void;
 }
 
-type Row = { user_id: number; login: string; brief: string; riddle: string; drawn_at: number };
+type Row = { user_id: number; login: string; brief: string; riddle: string; drawn_at: number; rerolls: number };
 
 const toStored = (row: Row): StoredBrief => ({
   userId: row.user_id,
@@ -50,6 +64,7 @@ const toStored = (row: Row): StoredBrief => ({
   brief: JSON.parse(row.brief) as Brief,
   riddle: row.riddle,
   drawnAt: row.drawn_at,
+  rerolls: row.rerolls,
 });
 
 // `path` is a file (its directories are created) or ":memory:".
@@ -63,10 +78,23 @@ export function openBriefStore(path: string): BriefStore {
     riddle text not null,
     drawn_at integer not null
   )`);
-  const select = db.prepare("select user_id, login, brief, riddle, drawn_at from briefs where user_id = ?");
-  const insert = db.prepare("insert or ignore into briefs (user_id, login, brief, riddle, drawn_at) values (?, ?, ?, ?, ?)");
+  // a database from before the re-rolls gets the column
+  const columns = db.prepare("pragma table_info(briefs)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "rerolls")) db.exec("alter table briefs add column rerolls integer not null default 0");
+  db.exec(`create table if not exists fresh_briefs (
+    id text primary key,
+    title text not null,
+    tagline text not null
+  )`);
+  const select = db.prepare("select user_id, login, brief, riddle, drawn_at, rerolls from briefs where user_id = ?");
+  const insert = db.prepare("insert or ignore into briefs (user_id, login, brief, riddle, drawn_at, rerolls) values (?, ?, ?, ?, ?, ?)");
+  const update = db.prepare("update briefs set brief = ?, riddle = ?, rerolls = ? where user_id = ?");
+  const updateRiddle = db.prepare("update briefs set riddle = ? where user_id = ?");
+  const allBriefs = db.prepare("select user_id, brief from briefs");
   // the riddle list reads only the public columns
   const publicRiddles = db.prepare("select login, riddle from briefs order by drawn_at, user_id");
+  const freshSelect = db.prepare("select id, title, tagline from fresh_briefs order by rowid");
+  const freshInsert = db.prepare("insert or ignore into fresh_briefs (id, title, tagline) values (?, ?, ?)");
 
   const get = (userId: number): StoredBrief | undefined => {
     const row = select.get(userId) as Row | undefined;
@@ -76,10 +104,38 @@ export function openBriefStore(path: string): BriefStore {
   return {
     get,
     save(entry) {
-      insert.run(entry.userId, entry.login, JSON.stringify(entry.brief), entry.riddle, entry.drawnAt);
+      insert.run(entry.userId, entry.login, JSON.stringify(entry.brief), entry.riddle, entry.drawnAt, entry.rerolls ?? 0);
       return get(entry.userId)!;
     },
     riddles: () => publicRiddles.all() as PublicRiddle[],
+    held(exceptUserId) {
+      const briefIds = new Set<string>();
+      const constraints = new Set<string>();
+      for (const row of allBriefs.all() as { user_id: number; brief: string }[]) {
+        if (row.user_id === exceptUserId) continue;
+        try {
+          const brief = JSON.parse(row.brief) as Brief;
+          if (isPoolBrief(brief)) {
+            briefIds.add(brief.id);
+            constraints.add(brief.constraint);
+          }
+        } catch {
+          /* a row that is not JSON holds nothing */
+        }
+      }
+      return { briefIds, constraints };
+    },
+    replace(userId, brief, riddle, rerolls) {
+      update.run(JSON.stringify(brief), riddle, rerolls, userId);
+    },
+    setRiddle(userId, briefId, riddle) {
+      const current = get(userId);
+      if (current && isPoolBrief(current.brief) && current.brief.id === briefId) updateRiddle.run(riddle, userId);
+    },
+    freshBriefs: () => freshSelect.all() as { id: string; title: string; tagline: string }[],
+    saveFresh(briefs) {
+      for (const b of briefs) freshInsert.run(b.id, b.title, b.tagline);
+    },
     close: () => db.close(),
   };
 }

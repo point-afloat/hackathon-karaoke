@@ -1,7 +1,8 @@
 // The secret brief panel and the list of riddles. Pure state and view models; the page
 // builds the DOM from them with textContent only.
-// The player's own brief, of either shape: a problem (the generator of generator.json) or an older brief of parts.
+// The player's own brief, of any of three shapes: one of the pool (the current one), a problem of the earlier generator, or an older brief of parts.
 export type MyBrief =
+  | { kind: "pool"; title: string; tagline: string; constraint: string; hostingRules: string[]; rerollsLeft: number; riddle: string }
   | { kind: "problem"; title: string; problem: string; question: string; constraints: string[]; hostingRules: string[]; riddle: string }
   | { kind: "parts"; product: string; audience: string; twist: string; articles: string[]; riddle: string };
 export type Riddle = { login: string; riddle: string };
@@ -31,6 +32,16 @@ export function parseMyBrief(body: unknown): MyBrief | undefined {
   const brief = outer?.["brief"] as Record<string, unknown> | undefined;
   const riddle = text(outer?.["riddle"]);
   if (riddle === undefined || typeof brief !== "object" || brief === null) return undefined;
+  if (brief["kind"] === "pool") {
+    const title = text(brief["title"]);
+    const tagline = text(brief["tagline"]);
+    const constraint = text(brief["constraint"]);
+    const hostingRules = outer?.["hostingRules"] === undefined ? [] : textList(outer["hostingRules"]);
+    const left = outer?.["rerollsLeft"];
+    const rerollsLeft = left === undefined ? 0 : typeof left === "number" && Number.isInteger(left) && left >= 0 ? left : undefined;
+    if (title === undefined || tagline === undefined || constraint === undefined || !hostingRules || rerollsLeft === undefined) return undefined;
+    return { kind: "pool", title, tagline, constraint, hostingRules, rerollsLeft, riddle };
+  }
   if (brief["kind"] === "problem") {
     const title = text(brief["title"]);
     const problem = text(brief["problem"]);
@@ -81,8 +92,26 @@ export async function drawMyBrief(fetchFn: FetchLike): Promise<MyBrief | undefin
   }
 }
 
+// Asks the server for another brief and constraint. Gives the new brief, or nothing when it did not work (no re-rolls left, no session).
+export async function rerollMyBrief(fetchFn: FetchLike): Promise<MyBrief | undefined> {
+  try {
+    const response = await fetchFn("/api/brief/reroll", { method: "POST" });
+    return response.ok ? parseMyBrief(await response.json().catch(() => undefined)) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // The lines the panel shows for the player's own brief.
 export function briefLines(brief: MyBrief): { label: string; value: string }[] {
+  if (brief.kind === "pool") {
+    return [
+      { label: "Your brief", value: brief.title },
+      { label: "In short", value: brief.tagline },
+      { label: "Constraint", value: brief.constraint },
+      ...brief.hostingRules.map((rule, i) => ({ label: `Hosting rule ${i + 1}`, value: rule })),
+    ];
+  }
   if (brief.kind === "problem") {
     return [
       { label: "Title", value: brief.title },

@@ -1,7 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Session } from "../auth/session";
 import { secureRandom } from "../briefs/draw";
-import type { BriefStore } from "../briefs/store";
 import { makeAmendmentMaker, type AmendmentMaker } from "./amendments";
 import { MAX_NUMBER, makeCard } from "./card";
 import type { TombolaStore } from "./store";
@@ -9,7 +8,6 @@ import { decideAwards } from "./tiers";
 
 export type TombolaOptions = {
   store: TombolaStore;
-  briefs?: BriefStore; // where the brief of a winner is read to tailor the amendment
   organizers?: readonly string[]; // lowercase GitHub logins who may draw
   amendment?: AmendmentMaker;
   random?: () => number; // injectable for tests
@@ -58,7 +56,7 @@ export function createTombolaRoutes(options: TombolaOptions & { sessionOf: (req:
     const cards = store.cards();
     for (const award of decideAwards(cards, store.draws(), awarded)) {
       const login = cards.find((c) => c.userId === award.userId)!.login;
-      const amendment = award.tier === "ambo" ? await makeAmendment(options.briefs?.get(award.userId)?.brief) : undefined;
+      const amendment = award.tier === "ambo" ? await makeAmendment() : undefined;
       store.saveAward({ ...award, login, ...(amendment ? { amendment } : {}) });
     }
   }
