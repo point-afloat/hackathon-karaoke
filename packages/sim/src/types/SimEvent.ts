@@ -136,6 +136,9 @@ export type OrnamentHangEvent = EventBase & {
 };
 
 // An elf bought a good at a stall (by an input that was valid when it was made).
+// An elf puts a cosmetic it has bought on or off. Public; no text.
+export type WornSetEvent = EventBase & { type: "worn_set"; workerId: UUID; itemId: string; on: boolean };
+
 export type ItemBuyEvent = EventBase & {
   type: "item_buy";
   workerId: UUID;
@@ -168,4 +171,5 @@ export type SimEvent =
   | TreeLightEvent
   | OrnamentHangEvent
   | ItemBuyEvent
+  | WornSetEvent
   | HintBuyEvent;

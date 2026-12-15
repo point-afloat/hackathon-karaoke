@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { GOODS, goodById, whyNot } from "../../../../packages/sim/src/goods/goods";
+import { GOODS, goodById, whyNot, whyNotWorn } from "../../../../packages/sim/src/goods/goods";
 import type { SimInput } from "../../../../packages/sim/src/input/SimInput";
 import type { SimState } from "../../../../packages/sim/src/types/simstate";
 import type { Session } from "../auth/session";
@@ -18,10 +18,10 @@ export type PurchaseOptions = {
 
 export type PurchaseRoutes = {
   matches(method: string, pathname: string): boolean;
-  handle(req: IncomingMessage, res: ServerResponse, method: string): Promise<void>;
+  handle(req: IncomingMessage, res: ServerResponse, method: string, pathname?: string): Promise<void>;
 };
 
-const ROUTES = new Set(["GET /api/goods", "POST /api/purchase"]);
+const ROUTES = new Set(["GET /api/goods", "POST /api/purchase", "POST /api/wear"]);
 
 export function createPurchaseRoutes(options: PurchaseOptions): PurchaseRoutes {
   const { sessionOf, state, push, take, readBody } = options;
@@ -43,7 +43,7 @@ export function createPurchaseRoutes(options: PurchaseOptions): PurchaseRoutes {
 
   return {
     matches: (method, pathname) => ROUTES.has(`${method} ${pathname}`),
-    async handle(req, res, method) {
+    async handle(req, res, method, pathname) {
       if (method === "GET") {
         req.resume();
         return send(res, 200, GOODS);
@@ -74,6 +74,19 @@ export function createPurchaseRoutes(options: PurchaseOptions): PurchaseRoutes {
         body = JSON.parse(text);
       } catch {
         return send(res, 400, { error: "body is not JSON" });
+      }
+      const fields = (typeof body === "object" && body !== null && !Array.isArray(body) ? body : {}) as Record<string, unknown>;
+      if (pathname === "/api/wear") {
+        // put a cosmetic the player has bought on or off: always the signed-in player's own elf, whatever the body says
+        if (typeof fields["itemId"] !== "string" || typeof fields["on"] !== "boolean") return send(res, 400, { error: "itemId must be a text and on true or false" });
+        const wearer = workerIdFor(session.login);
+        const now = state();
+        const why = whyNotWorn(now, wearer, fields["itemId"]);
+        if (why) return send(res, 409, { error: why });
+        push({ type: "set_worn", workerId: wearer, itemId: fields["itemId"], on: fields["on"] });
+        const worn = now.Workers.find((w) => w.id === wearer)?.wears ?? [];
+        const wears = fields["on"] ? (worn.includes(fields["itemId"]) ? worn : [...worn, fields["itemId"]]) : worn.filter((id) => id !== fields["itemId"]);
+        return send(res, 200, { wears });
       }
       const { stallId, itemId } = (typeof body === "object" && body !== null && !Array.isArray(body) ? body : {}) as Record<string, unknown>;
       if (typeof stallId !== "string" || typeof itemId !== "string") return send(res, 400, { error: "stallId and itemId must be texts" });

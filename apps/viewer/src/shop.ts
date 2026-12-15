@@ -109,3 +109,30 @@ export async function buyGood(fetchFn: FetchLike, stallId: string, itemId: strin
 
 export const boughtMessage = (name: string): string => `You bought ${name.toLowerCase()}`;
 export const refusedMessage = (reason: string): string => `Not bought: ${reason}`;
+
+// The wardrobe in the elf customizer: the cosmetics this elf has bought, each ticked while worn. `pending` holds a choice the player made that the
+// frames have not shown yet, so a box does not jump back while the sim catches up.
+export type WardrobeRow = { id: string; name: string; worn: boolean };
+
+export function wardrobeRows(goods: Goods, bought: Record<string, number>, wears: readonly string[], pending: ReadonlyMap<string, boolean> = new Map()): WardrobeRow[] {
+  return goods.items
+    .filter((g) => g.kind === "cosmetic" && (bought[g.id] ?? 0) > 0)
+    .map((g) => ({ id: g.id, name: g.name, worn: pending.get(g.id) ?? wears.includes(g.id) }));
+}
+
+export type Worn = { ok: true; wears: string[] } | { ok: false; reason: string };
+
+// Puts a cosmetic the player has bought on or off (POST /api/wear); the server speaks for the player's own elf only.
+export async function setWorn(fetchFn: FetchLike, itemId: string, on: boolean): Promise<Worn> {
+  try {
+    const response = await fetchFn("/api/wear", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId, on }) });
+    const body = (await response.json().catch(() => undefined)) as Record<string, unknown> | undefined;
+    const wears = body?.["wears"];
+    if (response.ok && Array.isArray(wears) && wears.every((w) => typeof w === "string")) return { ok: true, wears: wears as string[] };
+    return { ok: false, reason: typeof body?.["error"] === "string" ? body["error"] : response.status === 429 ? "too many requests, wait a moment" : "that did not work" };
+  } catch {
+    return { ok: false, reason: "the market cannot be reached" };
+  }
+}
+
+export const NOTHING_OWNED = "You own nothing to wear yet: goods are bought at the stalls.";

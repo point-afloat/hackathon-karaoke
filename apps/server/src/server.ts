@@ -509,7 +509,7 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
       return;
     }
     if (purchaseRoutes?.matches(method, pathname)) {
-      purchaseRoutes.handle(req, res, method).catch(fail);
+      purchaseRoutes.handle(req, res, method, pathname).catch(fail);
       return;
     }
     if (preferenceRoutes?.matches(method, pathname)) {

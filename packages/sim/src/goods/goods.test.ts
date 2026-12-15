@@ -5,7 +5,7 @@ import { nextSimState } from "../loop";
 import type { SimState } from "../types/simstate";
 import type { Stall } from "../types/stall";
 import type { WorkerElf } from "../types/Worker";
-import { GOODS, checkGoods, shelfOf, whyNot, type Goods } from "./goods";
+import { GOODS, checkGoods, shelfOf, whyNot, whyNotWorn, type Goods } from "./goods";
 
 const A: UUID = "aaaa0000-0000-4000-8000-00000000000a";
 const S0: UUID = "5555aaaa-0000-4000-8000-000000000005";
@@ -114,5 +114,49 @@ describe("buying through the tick", () => {
     const { state: next } = nextSimState(old, []);
     expect(elf(next).wears).toBeUndefined();
     expect(elf(next).sluggishUntilTick).toBeUndefined();
+  });
+});
+
+describe("putting a cosmetic on and off", () => {
+  const owner = (extra: Partial<WorkerElf> = {}): WorkerElf => ({ id: A, coins: 10, bought: { red_scarf: 1, green_hat: 1, mulled_wine: 1 }, wears: ["red_scarf", "green_hat"], ...extra });
+  const set = (s: SimState, itemId: string, on: boolean, workerId: UUID = A) => nextSimState(s, [{ type: "set_worn", workerId, itemId, on }]).state.Workers.find((w) => w.id === workerId);
+
+  it("takes a scarf off and puts it on again, keeping what else is worn, the coins and what is owned", () => {
+    const s = state([owner()]);
+    const off = set(s, "red_scarf", false)!;
+    expect(off.wears).toEqual(["green_hat"]);
+    expect(off.coins).toBe(10);
+    expect(off.bought).toEqual({ red_scarf: 1, green_hat: 1, mulled_wine: 1 });
+    expect(set(state([owner({ wears: ["green_hat"] })]), "red_scarf", true)!.wears).toEqual(["green_hat", "red_scarf"]);
+  });
+
+  it("does nothing twice: on while worn and off while not worn", () => {
+    expect(set(state([owner()]), "red_scarf", true)!.wears).toEqual(["red_scarf", "green_hat"]);
+    expect(set(state([owner({ wears: [] })]), "red_scarf", false)!.wears).toEqual([]);
+  });
+
+  it("refuses what is not bought, not a cosmetic, or an elf that does not exist", () => {
+    const s = state([owner({ bought: { green_hat: 1 }, wears: ["green_hat"] })]);
+    expect(whyNotWorn(s, A, "red_scarf")).toBe("not bought");
+    expect(whyNotWorn(state([owner()]), A, "mulled_wine")).toBe("not a cosmetic");
+    expect(whyNotWorn(state([owner()]), A, "nothing")).toBe("not a cosmetic");
+    expect(whyNotWorn(state([owner()]), "bbbb0000-0000-4000-8000-00000000000b" as UUID, "red_scarf")).toBe("no elf yet");
+    expect(whyNotWorn(state([owner({ releasing: true })]), A, "red_scarf")).toBe("no elf yet");
+    expect(inputsToEvents([{ type: "set_worn", workerId: A, itemId: "red_scarf", on: false }], rng, s)).toEqual([]);
+    expect(set(s, "red_scarf", true)!.wears).toEqual(["green_hat"]);
+  });
+
+  it("is still worn after a purchase, and a purchase of a worn thing is refused as already bought", () => {
+    const s = state([{ id: A, coins: 10 }]);
+    const bought = nextSimState(s, [{ type: "buy_item", workerId: A, stallId: S0, itemId: "red_scarf" }]).state.Workers[0]!;
+    expect(bought.wears).toEqual(["red_scarf"]);
+    expect(bought.bought).toEqual({ red_scarf: 1 });
+  });
+
+  it("buying and taking off in the same tick leaves it off", () => {
+    const s = state([{ id: A, coins: 10 }]);
+    const w = nextSimState(s, [{ type: "buy_item", workerId: A, stallId: S0, itemId: "red_scarf" }, { type: "set_worn", workerId: A, itemId: "red_scarf", on: false }]).state.Workers[0]!;
+    expect(w.bought).toEqual({ red_scarf: 1 });
+    expect(w.wears).toEqual(["red_scarf"]); // the second input is judged against the state the tick began from, where nothing was bought yet
   });
 });

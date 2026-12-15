@@ -16,7 +16,7 @@ import { PREVIEW_STEPS, previewTree, treeSettingsOf } from "./treeLights.js";
 import { CHOIR_AUDIENCE, CHOIR_STANDOFF, Crowd, Facings, HEIGHT, TENT, WIDTH, Walkers, stallAt, type Point } from "./layout.js";
 import { LiveFeed, type Snapshot } from "./live.js";
 import { askForHint, hintOffer, loadHints, refusedHint, type MyHints } from "./hints.js";
-import { boughtMessage, buyGood, loadGoods, refusedMessage, shopRows, type Goods, type Me as ShopMe } from "./shop.js";
+import { NOTHING_OWNED, boughtMessage, buyGood, loadGoods, refusedMessage, setWorn, shopRows, wardrobeRows, type Goods, type Me as ShopMe } from "./shop.js";
 import { briefLines, drawMyBrief, loadBriefState, rerollMyBrief, type BriefState } from "./briefs.js";
 import { authView, loadAuthState, pageFor, signOut, type AuthState } from "./me.js";
 import { cardCells, drawNext, loadTombolaState, prizeLine } from "./tombola.js";
@@ -775,12 +775,84 @@ function showCreator(): void {
   const choices = document.createElement("div");
   choices.className = "choices";
   choices.append(looks, ...rows, nameRow, save, message);
+  const wardrobe = document.createElement("div");
+  wardrobe.id = "wardrobe";
+  wardrobe.className = "wardrobe";
+  choices.append(wardrobe);
   box.append(preview, choices);
+  wardrobeShown = "";
+  if (latestView) showWardrobe(latestView);
+}
+
+// What the elf owns, as checkboxes: ticked while worn. Refreshed with every frame (the sim confirms a choice a tick later).
+let latestView: TickView | undefined;
+let wardrobeShown = "";
+let askedWardrobeGoods = false;
+let wardrobeNote = "";
+const wearPending = new Map<string, boolean>();
+function showWardrobe(view: TickView): void {
+  const box = document.getElementById("wardrobe");
+  if (!box || !signedInNow) return;
+  if (!askedWardrobeGoods) {
+    askedWardrobeGoods = true;
+    void loadGoods((url, init) => fetch(url, init)).then((g) => {
+      goodsList = g;
+      wardrobeShown = "";
+    });
+  }
+  findMyWorkerId();
+  const worker = myWorkerId === undefined ? undefined : view.workers.find((w) => w.id === myWorkerId);
+  if (!goodsList || !worker) return;
+  // a choice the frames now show is no longer pending
+  for (const [id, on] of [...wearPending]) if ((worker.wears ?? []).includes(id) === on) wearPending.delete(id);
+  const rows = wardrobeRows(goodsList, worker.bought ?? {}, worker.wears ?? [], wearPending);
+  const signature = JSON.stringify([rows, wardrobeNote]);
+  if (signature === wardrobeShown) return;
+  wardrobeShown = signature;
+  const heading = document.createElement("div");
+  heading.className = "swatches";
+  heading.textContent = "Wardrobe";
+  box.replaceChildren(heading);
+  if (rows.length === 0) {
+    const none = document.createElement("p");
+    none.textContent = NOTHING_OWNED;
+    box.append(none);
+  }
+  for (const row of rows) {
+    const label = document.createElement("label");
+    label.className = "swatches";
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = row.worn;
+    check.addEventListener("change", () => {
+      const on = check.checked;
+      wearPending.set(row.id, on);
+      wardrobeNote = "";
+      void setWorn((url, init) => fetch(url, init), row.id, on).then((result) => {
+        if (!result.ok) {
+          wearPending.delete(row.id);
+          wardrobeNote = `Not changed: ${result.reason}`;
+        }
+        wardrobeShown = "";
+        if (latestView) showWardrobe(latestView);
+      });
+    });
+    label.append(check, ` ${row.name}`);
+    box.append(label);
+  }
+  if (wardrobeNote) {
+    const note = document.createElement("p");
+    note.className = "reason";
+    note.textContent = wardrobeNote;
+    box.append(note);
+  }
 }
 
 // Draws one position of a recording into the page.
 function render(recording: ViewRecording, position: number, clock?: Clock, notice?: string): void {
   const v = tickView(recording, position);
+  latestView = v;
+  showWardrobe(v);
   if (signedInNow) findMyWorkerId();
   const plate = tokensPlate(v, myWorkerId, signedInNow);
   tokensTitle = plate.title;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boughtMessage, buyGood, effectLine, loadGoods, parseGoods, refusedMessage, shelfOf, shopRows, type Goods } from "./shop";
+import { boughtMessage, buyGood, effectLine, loadGoods, parseGoods, refusedMessage, shelfOf, shopRows, setWorn, wardrobeRows, type Goods } from "./shop";
 
 const GOODS: Goods = {
   items: [
@@ -73,5 +73,48 @@ describe("buyGood", () => {
   it("words the messages for the ticker", () => {
     expect(boughtMessage("Mulled wine")).toBe("You bought mulled wine");
     expect(refusedMessage("sold out")).toBe("Not bought: sold out");
+  });
+});
+
+describe("the wardrobe", () => {
+  const cosmetics = GOODS.items.filter((g) => g.kind === "cosmetic");
+  const first = cosmetics[0]!;
+  const second = cosmetics[1] ?? first;
+
+  it("lists only the cosmetics the elf has bought, ticked while worn", () => {
+    const bought = Object.fromEntries(GOODS.items.map((g) => [g.id, 1]));
+    const rows = wardrobeRows(GOODS, bought, [first.id]);
+    expect(rows.map((r) => r.id)).toEqual(cosmetics.map((g) => g.id)); // no boost, only cosmetics
+    expect(rows.find((r) => r.id === first.id)!.worn).toBe(true);
+    if (second !== first) expect(rows.find((r) => r.id === second.id)!.worn).toBe(false);
+    expect(wardrobeRows(GOODS, { [first.id]: 1 }, []).map((r) => r.id)).toEqual([first.id]);
+  });
+
+  it("lists nothing for an elf that bought nothing, or a cosmetic this viewer does not know", () => {
+    expect(wardrobeRows(GOODS, {}, [])).toEqual([]);
+    expect(wardrobeRows(GOODS, { unknown_thing: 1 }, ["unknown_thing"])).toEqual([]);
+  });
+
+  it("shows a choice the frames have not shown yet", () => {
+    const rows = wardrobeRows(GOODS, { [first.id]: 1 }, [first.id], new Map([[first.id, false]]));
+    expect(rows[0]!.worn).toBe(false);
+  });
+});
+
+describe("setWorn", () => {
+  const reply = (status: number, body: unknown) => async () => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+  it("posts the item and the choice as JSON, and gives what is worn now", async () => {
+    let seen: { url: string; init?: RequestInit } | undefined;
+    const result = await setWorn(async (url, init) => { seen = { url, ...(init ? { init } : {}) }; return { ok: true, status: 200, json: async () => ({ wears: ["red_scarf"] }) }; }, "red_scarf", true);
+    expect(result).toEqual({ ok: true, wears: ["red_scarf"] });
+    expect(seen!.url).toBe("/api/wear");
+    expect(seen!.init!.method).toBe("POST");
+    expect(JSON.parse(String(seen!.init!.body))).toEqual({ itemId: "red_scarf", on: true });
+  });
+  it("gives the reason of a refusal, a limit, a bad answer or no connection", async () => {
+    expect(await setWorn(reply(409, { error: "not bought" }), "x", true)).toEqual({ ok: false, reason: "not bought" });
+    expect(await setWorn(reply(429, {}), "x", true)).toEqual({ ok: false, reason: "too many requests, wait a moment" });
+    expect(await setWorn(reply(200, { nonsense: 1 }), "x", true)).toEqual({ ok: false, reason: "that did not work" });
+    expect(await setWorn(async () => { throw new Error("offline"); }, "x", true)).toEqual({ ok: false, reason: "the market cannot be reached" });
   });
 });

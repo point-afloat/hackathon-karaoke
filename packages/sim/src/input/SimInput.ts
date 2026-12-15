@@ -37,5 +37,6 @@ export type SimInput =
   | { type: "hang_ornament"; workerId: UUID }
   // A player buys a good at a stall with their elf's coins. Not valid (see whyNot) makes no event.
   | { type: "buy_item"; workerId: UUID; stallId: UUID; itemId: string }
+  | { type: "set_worn"; workerId: UUID; itemId: string; on: boolean }
   // A player buys a hint from the fortune teller with their elf's coins. Not valid (see whyNoHint) makes no event.
   | { type: "buy_hint"; workerId: UUID };

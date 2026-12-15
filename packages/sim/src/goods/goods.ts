@@ -92,4 +92,16 @@ export function whyNot(state: SimState, workerId: UUID, stallId: UUID, itemId: s
   return undefined;
 }
 
+export type NoWear = "no elf yet" | "not a cosmetic" | "not bought";
+
+// Why this elf cannot put this good on or off now, or undefined when it can: only a cosmetic it has bought.
+export function whyNotWorn(state: SimState, workerId: UUID, itemId: string, goods: Goods = GOODS): NoWear | undefined {
+  const worker = state.Workers.find((w) => w.id === workerId);
+  if (!worker || worker.releasing) return "no elf yet";
+  const good = goodById(itemId, goods);
+  if (!good || good.kind !== "cosmetic") return "not a cosmetic";
+  if (boughtCount(worker.bought, good.id) < 1) return "not bought";
+  return undefined;
+}
+
 export const boughtCount = (bought: Record<string, number> | undefined, itemId: string): number => bought?.[itemId] ?? 0;

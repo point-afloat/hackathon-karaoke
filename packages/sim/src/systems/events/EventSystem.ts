@@ -3,7 +3,7 @@ import type { SimContext } from "../../types/SimContext";
 import type { EventProducer } from "./EventProducers/EventProducer";
 import type { SimState } from "../../types/simstate";
 import { BEFANA_LEAVE_TICKS } from "../../types/market";
-import { boughtCount, goodById, whyNot } from "../../goods/goods";
+import { boughtCount, goodById, whyNot, whyNotWorn } from "../../goods/goods";
 import { HINT_PRICE, whyNoHint } from "../../goods/hints";
 import { STAMINA_MAX } from "../../types/taskKinds";
 import { TEST_STALL } from "../../types/testStall";
@@ -214,6 +214,20 @@ export class EventSystem {
           };
           break;
         }
+
+        case "worn_set":
+          // checked again against the state as it is now
+          if (whyNotWorn(next, event.workerId, event.itemId)) break;
+          next = {
+            ...next,
+            Workers: next.Workers.map((w) => {
+              if (w.id !== event.workerId) return w;
+              const worn = w.wears ?? [];
+              if (event.on) return worn.includes(event.itemId) ? w : { ...w, wears: [...worn, event.itemId] };
+              return { ...w, wears: worn.filter((id) => id !== event.itemId) };
+            }),
+          };
+          break;
 
         case "hint_buy":
           // checked again against the state as it is now: an earlier event of this tick may have spent the coins or the last hint
