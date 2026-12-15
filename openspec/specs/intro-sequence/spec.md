@@ -40,7 +40,7 @@ When the number of players who pressed "ready" reaches the players setting, the 
 - **THEN** she is still on the plaza and her record has no end tick
 
 ### Requirement: A player clicks La Befana to take their brief
-Once she has said all her calls (about 55 seconds after she arrives: the walk in and five lines) and hands out the surprises, every signed-in player SHALL see a hint under her ("Click La Befana for your surprise!") and a pointer cursor over her figure, and a click on her SHALL open the surprise panel with the existing offer, take and secret brief. This holds also for a player who has a brief from an earlier day: the click shows them that brief again, and it counts as coming to her. No panel SHALL open by itself. The hint SHALL go once the player has taken their surprise, and SHALL NOT be shown over an open panel. With briefs off there is nothing to hand out and no hint.
+Once she hands out the surprises (30 ticks after she arrives, and not before she has walked in), every signed-in player SHALL see a hint under her ("Click La Befana for your surprise!") and a pointer cursor over her figure, and a click on her SHALL open the surprise panel with the existing offer, take and secret brief. This holds also for a player who has a brief from an earlier day: the click shows them that brief again, and it counts as coming to her. No panel SHALL open by itself. The hint SHALL go once the player has taken their surprise, and SHALL NOT be shown over an open panel. With briefs off there is nothing to hand out and no hint.
 
 #### Scenario: A new player
 - **WHEN** La Befana is on the plaza and a player without a brief moves over her
@@ -59,14 +59,14 @@ Once she has said all her calls (about 55 seconds after she arrives: the walk in
 - **THEN** they see the hint too, and clicking her shows their brief again
 
 ### Requirement: The market opens when every ready player has come to La Befana
-The server SHALL open the market (the `open_market` input, once) when every player who pressed "ready" has asked her for their surprise in this opening (a `POST /api/brief`, whether or not they already had a brief) and she has been on the plaza at least `BEFANA_MIN_TICKS` (80), or `BRIEF_FALLBACK_TICKS` (300) after she arrived, whichever is first. The market SHALL then be open with every stall closed, and La Befana SHALL be sent away: her record gets an end tick a few seconds later and she says goodbye and walks out.
+The server SHALL open the market (the `open_market` input, once) when every player who pressed "ready" has taken their surprise from her and pressed "Continue" in her panel (a `POST /api/brief`, whether or not they already had a brief, then a `POST /api/brief/continue`) and she has been on the plaza at least `BEFANA_MIN_TICKS` (30), or `BRIEF_FALLBACK_TICKS` (50) after she arrived, whichever is first. A player who has not taken theirs by then draws it from the brief panel. The market SHALL then be open with every stall closed, and La Befana SHALL be sent away: her record gets an end tick 8 ticks later (her walk out) and she says goodbye and walks out.
 
 #### Scenario: Everyone has come to her
 - **WHEN** the last player takes their surprise and she has been there for her minimum time
 - **THEN** a `market_open` event is recorded with no stall opened, visitors arrive, and she leaves within the leave time
 
 #### Scenario: Everyone is quick
-- **WHEN** every player has taken their surprise a few seconds after she arrived
+- **WHEN** every player has taken their surprise and pressed Continue, a few seconds after tick 30
 - **THEN** she stays and calls until her minimum time has passed
 
 #### Scenario: A slow player

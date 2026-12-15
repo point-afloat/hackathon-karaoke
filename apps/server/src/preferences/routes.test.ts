@@ -68,6 +68,7 @@ describe("GET /api/preferences", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.json()).toEqual({
       player: "alice",
+      workerId: workerIdFor("alice"),
       joined: false,
       order: [],
       refused: [],
@@ -83,7 +84,7 @@ describe("GET /api/preferences", () => {
     await post(s, { order: ["decorate_square"], refused: ["refill"] }, cookie);
     s.time.advance(1000);
     const body = (await (await get(s, cookie)).json()) as any;
-    expect(body).toMatchObject({ joined: true, order: ["decorate_square"], refused: ["refill"], coins: 0 });
+    expect(body).toMatchObject({ joined: true, order: ["decorate_square"], refused: ["refill"], coins: 5, workerId: workerIdFor("alice") });
     // another player does not see them
     const bob = (await (await get(s, await signIn(s, "bob"))).json()) as any;
     expect(bob).toMatchObject({ player: "bob", joined: false, order: [], refused: [] });

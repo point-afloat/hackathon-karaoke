@@ -21,6 +21,9 @@ import {
   folkSprite,
   drawTree,
   drawWorker,
+  drawStar,
+  drawWorn,
+  STAR_LOOKS,
   treeLightCount,
   type SceneState,
 } from "./draw";
@@ -31,6 +34,7 @@ import { catPosition } from "./layout";
 import { buildScene, type SceneStall } from "./sceneModel";
 import { DECOS, GATE_DEPTH, TENT, stallDepth } from "./layout";
 import type { ElfPainter } from "./painter";
+import type { SceneWorker } from "./sceneModel";
 import { stubCtx } from "./stubCtx";
 import { tickView } from "./view";
 
@@ -150,6 +154,33 @@ describe("workers", () => {
     drawWorker(plain, worker("busy"), { x: 100, y: 100 }, 2);
     expect(usesColor(marked, PALETTE.releasing)).toBe(true);
     expect(usesColor(plain, PALETTE.releasing)).toBe(false);
+  });
+});
+
+describe("what an elf wears", () => {
+  const elf = (extra: Partial<SceneWorker> = {}): SceneWorker => ({ id: "w", shortId: "w", status: "idle", target: { x: 100, y: 100 }, treated: false, level: 1, ...extra });
+  const colors = (w: SceneWorker, seconds = 2) => {
+    const ctx = stubCtx();
+    drawWorker(ctx, w, { x: 100, y: 100 }, seconds);
+    return ctx;
+  };
+
+  it("draws each cosmetic in its colour, and nothing for an elf that wears none", () => {
+    expect(usesColor(colors(elf()), PALETTE.scarfRed)).toBe(false);
+    expect(usesColor(colors(elf({ wears: ["red_scarf"] })), PALETTE.scarfRed)).toBe(true);
+    expect(usesColor(colors(elf({ wears: ["green_hat"] })), PALETTE.hatGreen)).toBe(true);
+    expect(usesColor(colors(elf({ wears: ["candle_lantern"] })), PALETTE.lanternWood)).toBe(true);
+  });
+
+  it("draws nothing for a cosmetic it does not know, so a newer day still plays", () => {
+    const plain = colors(elf());
+    const odd = colors(elf({ wears: ["golden_crown"] }));
+    expect(odd.calls.length).toBe(plain.calls.length);
+  });
+
+  it("shows the sleepy z only while sluggish, and only from the seconds and the flag", () => {
+    expect(colors(elf({ sluggish: true })).calls.length).toBeGreaterThan(colors(elf()).calls.length);
+    expect(colors(elf({ sluggish: true }), 3).calls).toEqual(colors(elf({ sluggish: true }), 3).calls);
   });
 });
 
@@ -881,5 +912,58 @@ describe("the owners' glow", () => {
       expect(f.y).toBeGreaterThanOrEqual(90 - 29);
       expect(f.y + f.h).toBeLessThanOrEqual(90 + 3);
     }
+  });
+});
+
+describe("the stars an elf can wear", () => {
+  const draw = (which: "sirius" | "polaris", seconds: number) => {
+    const ctx = stubCtx();
+    drawStar(ctx, which, 50, 30, seconds);
+    return ctx;
+  };
+  const rects = (ctx: ReturnType<typeof stubCtx>) => ctx.calls.filter((c) => c.op === "fillRect").map((c) => c.args as number[]);
+
+  it("draws a point of light with four spikes and a glow, centred on the star, in the star's own colours", () => {
+    for (const which of ["sirius", "polaris"] as const) {
+      const ctx = draw(which, 1);
+      const styles = new Set(ctx.calls.filter((c) => c.op === "fillRect").map((c) => c.style));
+      expect(styles.has(STAR_LOOKS[which].core)).toBe(true);
+      expect(styles.has(STAR_LOOKS[which].spike)).toBe(true);
+      expect(styles.has(STAR_LOOKS[which].glow)).toBe(true);
+      const spikes = ctx.calls.filter((c) => c.op === "fillRect" && c.style === STAR_LOOKS[which].spike).map((c) => c.args as number[]);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) expect(spikes.some(([x, y]) => x === 50 + dx! && y === 30 + dy!)).toBe(true);
+      for (const [x, y] of rects(ctx)) expect(Math.hypot(x! - 50, y! - 30)).toBeLessThan(8); // nothing strays from the star
+    }
+  });
+
+  it("makes Sirius blue-white and Polaris yellow-white, Sirius with the longer spikes and a companion", () => {
+    const channel = (hex: string, i: number) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
+    expect(channel(STAR_LOOKS.sirius.glow, 2)).toBeGreaterThan(channel(STAR_LOOKS.sirius.glow, 0)); // more blue than red
+    expect(channel(STAR_LOOKS.polaris.glow, 0)).toBeGreaterThan(channel(STAR_LOOKS.polaris.glow, 2)); // more red than blue
+    const reach = (ctx: ReturnType<typeof stubCtx>, spike: string) => Math.max(...ctx.calls.filter((c) => c.op === "fillRect" && c.style === spike).map((c) => (c.args as number[])[0]! - 50));
+    expect(reach(draw("sirius", 1), STAR_LOOKS.sirius.spike)).toBeGreaterThan(reach(draw("polaris", 1), STAR_LOOKS.polaris.spike));
+    expect(rects(draw("sirius", 1)).length).toBeGreaterThan(rects(draw("polaris", 1)).length - 1);
+  });
+
+  it("scintillates for Sirius (its brightness changes quickly) and pulses slowly for Polaris, and restores the transparency", () => {
+    // the dimmest glow value seen over a moment: it moves a lot for Sirius and little for Polaris
+    const swing = (which: "sirius" | "polaris") => {
+      const levels = Array.from({ length: 40 }, (_, i) => Math.min(...draw(which, i * 0.05).alphaLog.filter((a) => a > 0 && a < 0.5)));
+      return Math.max(...levels) - Math.min(...levels);
+    };
+    expect(swing("sirius")).toBeGreaterThan(swing("polaris"));
+    const ctx = stubCtx();
+    ctx.globalAlpha = 0.5;
+    drawStar(ctx, "polaris", 10, 10, 3);
+    expect(ctx.globalAlpha).toBe(0.5);
+  });
+
+  it("is drawn by drawWorn for the stars an elf wears, and draws nothing for a star this viewer does not know", () => {
+    const ctx = stubCtx();
+    drawWorn(ctx, { wears: ["sirius"] }, 50, 80, 16, 1, 1);
+    expect(ctx.calls.some((c) => c.op === "fillRect" && c.style === STAR_LOOKS.sirius.core)).toBe(true);
+    const none = stubCtx();
+    drawWorn(none, { wears: ["a_star_of_a_newer_game"] }, 50, 80, 16, 1, 1);
+    expect(none.calls.filter((c) => c.op === "fillRect")).toEqual([]);
   });
 });

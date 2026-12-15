@@ -30,6 +30,17 @@
     #befana-says[hidden] { display: none; }
     #befana-hint { position: absolute; transform: translate(-50%, 0); padding: .4cqw .9cqw; background: #2a1245; color: #fbe8d8; border: .2cqw solid #f1a284; border-radius: 1cqw; font-size: 1.05cqw; text-align: center; white-space: nowrap; pointer-events: none; z-index: 2; animation: befana-pulse 1.4s ease-in-out infinite; }
     #befana-hint[hidden] { display: none; }
+    #shop { position: absolute; right: 1.5cqw; top: 8cqw; width: 26cqw; padding: .8cqw 1cqw; background: rgba(42, 18, 69, .94); color: #fbe8d8; border: .25cqw solid #f1a284; border-radius: 1cqw; font-size: 1.1cqw; z-index: 2; }
+    #hint-panel { position: absolute; right: 1.5cqw; bottom: 6cqw; width: 26cqw; padding: .8cqw 1cqw; background: rgb(42, 18, 69); color: #fbe8d8; border: .25cqw solid #f1a284; border-radius: 1cqw; font-size: 1.1cqw; z-index: 6; }
+    #hint-panel[hidden] { display: none; } #hint-panel h3 { margin: 0 0 .5cqw; font-size: 1.4cqw; color: #ffd166; } #hint-panel .reason { margin: .3cqw 0; color: #d9b8c8; }
+    #hint-panel .good { display: grid; gap: .2cqw; padding: .5cqw 0; border-top: .1cqw solid #4a2a70; } #hint-panel .good b { color: #ffd166; }
+    #hint-panel button { background: #f1a284; color: #2a1245; border: 0; border-radius: .6cqw; padding: .4cqw 1cqw; font: inherit; font-weight: 700; cursor: pointer; } #hint-panel button:disabled { background: #4a2a70; color: #d9b8c8; cursor: default; }
+    #shop[hidden] { display: none; } #shop h3 { margin: 0 0 .5cqw; font-size: 1.4cqw; color: #ffd166; } #shop .coins { margin: 0 0 .6cqw; color: #d9b8c8; }
+    #shop .good { display: grid; grid-template-columns: 1fr auto; gap: .2cqw .8cqw; padding: .5cqw 0; border-top: .1cqw solid #4a2a70; } #shop .good b { color: #ffd166; } #shop .good span { grid-column: 1; color: #d9b8c8; }
+    #shop button { grid-column: 2; grid-row: 1 / span 2; align-self: center; background: #f1a284; color: #2a1245; border: 0; border-radius: .6cqw; padding: .4cqw 1cqw; font: inherit; font-weight: 700; cursor: pointer; } #shop button:disabled { background: #4a2a70; color: #d9b8c8; cursor: default; }
+    #shop .reason { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #d9b8c8; text-align: right; max-width: 11cqw; }
+    .busy { display: inline-flex; gap: .5cqw; margin: .4cqw 0; } .busy span { width: 1cqw; height: 1cqw; border-radius: 50%; background: #ffd166; animation: busy-dot 1s ease-in-out infinite; } .busy span:nth-child(2) { animation-delay: .15s; } .busy span:nth-child(3) { animation-delay: .3s; } .busy-line { display: flex; align-items: center; gap: .6cqw; }
+    @keyframes busy-dot { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.1); } }
     @keyframes befana-pulse { 50% { transform: translate(-50%, .3cqw); } }
     #ticker { left: 12.8cqw; bottom: 1.6cqw; width: 59.7cqw; height: 5.8cqw; box-sizing: border-box; display: flex; align-items: center; padding: 0 2.4cqw; gap: 1.4cqw;
       background: #321a4f; border: .45cqw solid #f1a284; border-image-source: url(/assets/ui/message_box.png); border-image-slice: 24 fill; border-image-width: .9cqw; border-image-repeat: stretch; }
@@ -119,9 +130,11 @@
       <div id="cards" aria-label="Players"></div>
       <div id="befana-says" hidden></div>
       <div id="befana-hint" hidden></div>
+      <aside id="shop" aria-label="Goods of this stall" hidden></aside>
+      <aside id="hint-panel" aria-label="A hint from the fortune teller" hidden></aside>
       <div id="ticker" aria-live="polite"><div id="ticker-lines"></div></div>
       <div id="buttons">
-        <button type="button" data-panel="brief" aria-label="Brief and riddles" aria-pressed="false"><img src="/assets/ui/tile_briefcase.png" alt=""></button>
+        <button type="button" data-panel="brief" aria-label="Your brief and the riddles" title="Your brief and the riddles" aria-pressed="false"><img src="/assets/ui/tile_briefcase.png" alt=""></button>
         <button type="button" data-panel="tombola" aria-label="Tombola" aria-pressed="false"><img src="/assets/ui/tile_star.png" alt=""></button>
         <button type="button" data-panel="gear" aria-label="Settings" aria-pressed="false"><img src="/assets/ui/tile_gear.png" alt=""></button>
       </div>

@@ -13,4 +13,4 @@
 
 ## 4. Check
 
-- [ ] 4.1 Sync the specs, run all packages and `openspec validate --specs`, and try the whole find on a test server with two players clicking. Verify: all green, only one find counts, and the finder's elf glows for five minutes.
+- [x] 4.1 Sync the specs, run all packages and `openspec validate --specs`, and try the whole find on a test server with two players clicking. Verify: all green, only one find counts, and the finder's elf glows for five minutes.

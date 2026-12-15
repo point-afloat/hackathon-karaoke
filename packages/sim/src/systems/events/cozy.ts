@@ -26,10 +26,13 @@ const pick = <T>(items: readonly T[], rng: () => number): T => items[Math.floor(
 const between = (range: { min: number; max: number }, rng: () => number): number =>
   range.min + Math.floor(rng() * (range.max - range.min + 1));
 
+// The reasons a random boost can have: "choir_nearby" is left out, it belongs to a choir that is really singing (makeChoirBoost).
+export const RANDOM_BOOST_REASONS = STALL_BOOST_REASONS.filter((r) => r !== "choir_nearby");
+
 export function makeStallBoost(rng: () => number, stallId: UUID, reason?: StallBoostReason): StallBoostEvent {
   const factor = Math.round((BOOST_FACTOR.min + rng() * (BOOST_FACTOR.max - BOOST_FACTOR.min)) * 10) / 10;
   const id = createId(rng);
-  const drawn = pick(STALL_BOOST_REASONS, rng); // drawn even when the reason is given, so the random numbers go as with a drawn one
+  const drawn = pick(RANDOM_BOOST_REASONS, rng); // drawn even when the reason is given, so the random numbers go as with a drawn one
   return {
     id,
     type: "stall_boost",

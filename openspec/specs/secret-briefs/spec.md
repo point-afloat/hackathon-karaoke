@@ -5,19 +5,8 @@ Gives every player one secret, absurd brief that only they can read, and a publi
 
 ## Requirements
 
-### Requirement: A brief is an open problem with constraints
-A brief SHALL be drawn from the generator data file: one service, one item, one verb, one tech constraint and two different absurd constraints. It SHALL then be written as a title (at most six words), a problem of two or three sentences that describes a need and never a solution, one question that starts with "How might we", and three constraints. The three constraints SHALL be the drawn ones, restated.
-
-#### Scenario: Shape
-- **WHEN** a brief is drawn
-- **THEN** it has a service, an item, a verb, a tech constraint, two different absurd constraints, a title, a problem, a question and three constraints
-
-#### Scenario: The two absurd constraints differ
-- **WHEN** the random source picks the same absurd constraint twice in a row
-- **THEN** the second is drawn again until it differs
-
-### Requirement: Drawing is unpredictable and happens once per player
-A brief SHALL be drawn with a source of randomness that is not the sim's seeded generator. A player SHALL have at most one brief: drawing again SHALL return the brief that was drawn first, and two simultaneous draws SHALL end with one stored brief that both receive.
+### Requirement: Drawing is seeded and happens once per player
+A brief SHALL be drawn from the day's seed (not the sim's generator), as described in the `brief-pools` capability. A player SHALL have at most one brief at a time: a second draw request SHALL return the brief that was drawn first (a re-roll is the only way to change it), and two simultaneous draws SHALL end with one stored brief that both receive.
 
 #### Scenario: Idempotent
 - **WHEN** a signed-in player draws twice
@@ -42,15 +31,15 @@ Briefs SHALL be stored in a SQLite file named by `BRIEFS_DB` (default `out/brief
 - **THEN** none of its texts appear in the stream, the snapshot, `/api/riddles` or the console
 
 ### Requirement: Riddles are public and reveal nothing
-The riddle of a brief SHALL be written together with the rest of the brief (by Mistral when configured, otherwise from a generic template line), SHALL have at most 20 words, and SHALL NOT contain the service, the item or the verb of the brief. `GET /api/riddles` SHALL list the login and riddle of every drawn brief, and nothing else about it.
+The riddle of a brief SHALL be written by Mistral from the riddle prompt when configured, otherwise a generic riddle line; it SHALL have at most 20 words and SHALL NOT contain a word of four letters or more of the brief's title. `GET /api/riddles` SHALL list the login and riddle of every drawn brief, and nothing else about it.
 
 #### Scenario: Riddle list
 - **WHEN** two players have drawn
 - **THEN** `/api/riddles` lists two entries, each with a login and a riddle only
 
 #### Scenario: Maker fails
-- **WHEN** Mistral fails, is slow, or gives text that fails a check
-- **THEN** the template text is stored, with a generic riddle
+- **WHEN** Mistral fails, is slow, or gives a riddle that fails a check
+- **THEN** a generic riddle is stored
 
 ### Requirement: Briefs are available only with sign-in
 The brief routes SHALL answer 404 when sign-in is not configured.
@@ -60,11 +49,11 @@ The brief routes SHALL answer 404 when sign-in is not configured.
 - **THEN** `/api/brief` and `/api/riddles` answer 404
 
 ### Requirement: The owner sees the problem and the hosting rules
-`GET /api/brief` and `POST /api/brief` SHALL return, for a brief of the new shape, its title, problem, question, three constraints and the hosting rules from the data file, together with the riddle and the time of drawing. The hosting rules SHALL NOT be stored with the brief.
+`GET /api/brief` and `POST /api/brief` SHALL return, for a brief of the new shape, its title, tagline and constraint, the hosting rules from the pool file, the re-rolls left, the riddle and the time of drawing. The hosting rules SHALL NOT be stored with the brief.
 
 #### Scenario: Owner reads it
 - **WHEN** a player reads their brief
-- **THEN** the answer has the title, problem, question, three constraints, hosting rules and riddle
+- **THEN** the answer has the title, tagline, constraint, hosting rules, re-rolls left and riddle
 
 ### Requirement: Briefs of the old shape keep working
 A brief stored before this change (with a product, an audience, a twist and articles, and no `kind`) SHALL be read and returned as it is stored, SHALL still be listed in `/api/riddles` by its riddle, and SHALL never make a request fail. New draws SHALL use the new shape only.
@@ -72,3 +61,28 @@ A brief stored before this change (with a product, an audience, a twist and arti
 #### Scenario: An old row
 - **WHEN** the database holds an old-shape brief and its owner reads it
 - **THEN** the answer has the old fields and the riddle
+
+### Requirement: A brief is a title, a tagline and a constraint
+A brief SHALL be one brief of the pool (a title and a tagline) together with one constraint of the pool, as stored `{kind: "pool", id, title, tagline, constraint}`.
+
+#### Scenario: Shape
+- **WHEN** a brief is drawn
+- **THEN** it has an id, a title, a tagline and a constraint
+
+### Requirement: The owner's view carries the hints
+The view of a brief that its owner receives SHALL also hold the hints bought for the brief held now, in the order bought. Hints SHALL NOT be in any answer to anyone else, and SHALL NOT be stored in a place that is public.
+
+#### Scenario: Another player
+- **WHEN** a player asks for the brief view of another player
+- **THEN** they cannot get it, and no hint of the other player appears anywhere they can read
+
+### Requirement: A brief can be drawn again only while La Befana is handing out the surprises
+`POST /api/brief/reroll` SHALL be accepted from the moment a player has their brief, for as long as La Befana is on the plaza, so a player can swap it straight away when they first open it. Once she has been sent away (the market is open) it SHALL answer 409 and change nothing, and `GET /api/brief` and `POST /api/brief` SHALL report 0 re-rolls left, so the viewer offers no "Draw another". The surprise panel that opens when a player takes their brief from her SHALL show "Draw another (N left)" while N is more than 0. A day with no opening to wait for (SKIP_INTRO) has no handout, and there the re-roll stays open.
+
+#### Scenario: Straight after taking the brief
+- **WHEN** a player has just taken their brief from La Befana
+- **THEN** the surprise panel offers "Draw another" and a request to draw again is accepted
+
+#### Scenario: After she has left
+- **WHEN** a player asks to draw again after the market has opened
+- **THEN** the answer is 409, the brief is unchanged and the re-rolls left are 0

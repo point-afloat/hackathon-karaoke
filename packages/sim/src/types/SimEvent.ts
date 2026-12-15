@@ -135,6 +135,23 @@ export type OrnamentHangEvent = EventBase & {
   workerId: UUID;
 };
 
+// An elf bought a good at a stall (by an input that was valid when it was made).
+// An elf puts a cosmetic it has bought on or off. Public; no text.
+export type WornSetEvent = EventBase & { type: "worn_set"; workerId: UUID; itemId: string; on: boolean };
+
+export type ItemBuyEvent = EventBase & {
+  type: "item_buy";
+  workerId: UUID;
+  stallId: UUID;
+  itemId: string;
+};
+
+// An elf bought a hint from the fortune teller (by an input that was valid when it was made). The hint itself is not here.
+export type HintBuyEvent = EventBase & {
+  type: "hint_buy";
+  workerId: UUID;
+};
+
 export type SimEvent =
   | VisitorChangeEvent
   | WorkerJoinEvent
@@ -152,4 +169,7 @@ export type SimEvent =
   | WorkerLevelUpEvent
   | PreferencesSetEvent
   | TreeLightEvent
-  | OrnamentHangEvent;
+  | OrnamentHangEvent
+  | ItemBuyEvent
+  | WornSetEvent
+  | HintBuyEvent;

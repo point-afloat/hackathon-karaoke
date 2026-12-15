@@ -66,7 +66,8 @@ describe("cozy producers", () => {
 
   it("happen at about their chance over 3000 ticks", () => {
     const records = runRecords(7, 3000);
-    const count = (type: string) => records.filter((r) => r.events.some((e) => e.type === type)).length;
+    // the boosts a choir gives (reason choir_nearby) come with the choir, not by the boost chance
+    const count = (type: string) => records.filter((r) => r.events.some((e) => e.type === type && !(e.type === "stall_boost" && e.reason === "choir_nearby"))).length;
     const near = (n: number, chance: number) => {
       const expected = 3000 * chance;
       expect(n).toBeGreaterThan(expected * 0.5);
@@ -151,5 +152,20 @@ describe("the choir producer", () => {
     const old = createInitialState(1729);
     expect("choir" in old).toBe(false);
     expect("choir" in nextSimState(old).state).toBe(false);
+  });
+});
+
+describe("the reasons of random boosts", () => {
+  it("never include the choir's, over many ticks, and a choir is sure to come in an hour", () => {
+    const records = runRecords(11, 3600);
+    const boosts = records.flatMap((r) => r.events).filter((e) => e.type === "stall_boost");
+    expect(boosts.length).toBeGreaterThan(5);
+    const withoutChoir = records.flatMap((r) => r.events);
+    for (const e of withoutChoir) {
+      if (e.type !== "stall_boost" || e.reason !== "choir_nearby") continue;
+      // only ever together with a choir event of the same tick
+      expect(records.some((r) => r.events.includes(e) && r.events.some((x) => x.type === "choir"))).toBe(true);
+    }
+    expect(withoutChoir.filter((e) => e.type === "choir").length).toBeGreaterThan(0);
   });
 });

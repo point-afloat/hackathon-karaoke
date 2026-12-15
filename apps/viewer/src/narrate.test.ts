@@ -206,3 +206,82 @@ describe("the man in the striped hat", () => {
     expect(narrate({ id: "e2", type: "worker_treat", workerId: "w1", reason: "stripes_found" })).toBeUndefined();
   });
 });
+
+describe("narrate: purchases", () => {
+  it("says who bought what, with the good named from its id", () => {
+    expect(narrate({ id: "e1", type: "item_buy", workerId: "w1", itemId: "mulled_wine" }, () => "Annika")).toBe("Annika bought mulled wine");
+    expect(narrate({ id: "e1", type: "item_buy", workerId: "w1", itemId: "red_scarf" })).toBe("Elf w1 bought red scarf");
+    expect(narrate({ id: "e1", type: "item_buy", workerId: "w1" })).toBeUndefined();
+  });
+});
+
+describe("messagesUpTo: the choir line", () => {
+  const W2 = "aaaa0000-0000-4000-8000-00000000000a";
+  const withChoir = (id: string | undefined): ViewState => ({ ...state, ...(id ? { choir: { id, startTick: 1, endTick: 9 } } : {}) });
+  const rec = (frames: ViewRecording["frames"]): ViewRecording => ({ schemaVersion: 1, seed: 1, initialState: state, frames });
+  const choirEvent = { id: "c1", type: "choir", delta: 4 };
+  const lines = (r: ViewRecording, position: number) => messagesUpTo(r, position, 2);
+
+  it("is shown while the choir sings and gone once it has left, however quiet it is", () => {
+    const r = rec([
+      { tick: 1, state: withChoir("c1"), events: [choirEvent] },
+      { tick: 2, state: withChoir("c1"), events: [] },
+      { tick: 3, state: withChoir(undefined), events: [] },
+      { tick: 4, state: withChoir(undefined), events: [] },
+    ]);
+    expect(lines(r, 2).join(" ")).toContain("choir");
+    expect(lines(r, 3)).toEqual([]);
+    expect(lines(r, 4)).toEqual([]);
+  });
+
+  it("tells nothing for a choir event the sim ignored because one was already singing", () => {
+    const r = rec([
+      { tick: 1, state: withChoir("c1"), events: [choirEvent] },
+      { tick: 2, state: withChoir("c1"), events: [{ id: "c2", type: "choir", delta: 4 }] },
+    ]);
+    expect(lines(r, 2)).toEqual(lines(r, 1));
+    expect(lines(r, 2).filter((l) => l.includes("choir"))).toHaveLength(1);
+  });
+
+  it("keeps the line in a day recorded before the state kept the choir, and other lines as they were", () => {
+    const r = rec([
+      { tick: 1, state: withChoir(undefined), events: [choirEvent] },
+      { tick: 2, state: withChoir(undefined), events: [{ id: "j", type: "worker_join", workerId: W2 }] },
+    ]);
+    expect(lines(r, 2).join(" ")).toContain("choir");
+  });
+
+  it("tells the boost a choir gives a stall only while that choir is there", () => {
+    const boost = { id: "b1", type: "stall_boost", stallId: "s1", reason: "choir_nearby", factor: 1.3, durationTicks: 8 };
+    const r = rec([
+      { tick: 1, state: withChoir("c1"), events: [choirEvent, boost] },
+      { tick: 2, state: withChoir(undefined), events: [] },
+      { tick: 3, state: withChoir(undefined), events: [] },
+    ]);
+    expect(lines(r, 1).join(" ")).toContain("song carries");
+    expect(lines(r, 2)).toEqual([]);
+    expect(lines(r, 3)).toEqual([]);
+    // a boost with no choir in the state at all (an older day) is not told either; other boosts are not tied to a choir
+    const old = rec([{ tick: 1, state: withChoir(undefined), events: [boost] }]);
+    expect(lines(old, 1)).toEqual([]);
+    const other = rec([{ tick: 1, state: withChoir(undefined), events: [{ ...boost, reason: "cat_in_window" }] }, { tick: 2, state: withChoir(undefined), events: [] }]);
+    expect(lines(other, 2)).not.toEqual([]);
+  });
+
+  it("is a function of the position, so scrubbing back shows it again", () => {
+    const r = rec([
+      { tick: 1, state: withChoir("c1"), events: [choirEvent] },
+      { tick: 2, state: withChoir(undefined), events: [] },
+    ]);
+    expect(lines(r, 2)).toEqual([]);
+    expect(lines(r, 1).join(" ")).toContain("choir");
+  });
+});
+
+describe("narrate: hints", () => {
+  it("says who asked the fortune teller, and never carries a hint", () => {
+    expect(narrate({ id: "e1", type: "hint_buy", workerId: "w1" }, () => "Annika")).toBe("Annika asked the fortune teller for a hint");
+    expect(narrate({ id: "e1", type: "hint_buy", workerId: "w1" })).toBe("Elf w1 asked the fortune teller for a hint");
+    expect(narrate({ id: "e1", type: "hint_buy" })).toBe("Someone asked the fortune teller for a hint");
+  });
+});

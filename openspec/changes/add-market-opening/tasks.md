@@ -18,4 +18,4 @@
 
 ## 4. Check
 
-- [ ] 4.1 Sync the specs, run `openspec validate --specs`, and the tests and type checks of every package.
+- [x] 4.1 Sync the specs, run `openspec validate --specs`, and the tests and type checks of every package.

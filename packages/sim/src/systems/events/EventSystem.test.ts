@@ -38,7 +38,7 @@ describe("applyEvents: workers", () => {
 
   it("adds a worker that joins and leaves the others alone", () => {
     const next = events.applyEvents(state(), [join(B)]);
-    expect(next.Workers).toEqual([{ id: A }, { id: B }]);
+    expect(next.Workers).toEqual([{ id: A }, { id: B, coins: 5 }]); // a new elf starts with 5 coins
   });
 
   it("ignores a join for an id that is already there", () => {
@@ -68,7 +68,7 @@ describe("applyEvents: workers", () => {
 
   it("applies events in order: a worker that joins and is released in one tick is marked", () => {
     const next = events.applyEvents(state(), [join(B), release(B)]);
-    expect(next.Workers).toEqual([{ id: A }, { id: B, releasing: true }]);
+    expect(next.Workers).toEqual([{ id: A }, { id: B, coins: 5, releasing: true }]);
   });
 
   it("does not disturb visitors when only worker events are applied", () => {

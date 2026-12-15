@@ -20,6 +20,16 @@ export type WorkerElf = {
   coins?: number;
   // Strength for hard tasks, 0 to 100; missing means 100. Spent and regained by later rules.
   stamina?: number;
+  // Cosmetics bought at stalls, in the order bought; missing means none.
+  wears?: string[];
+  // How many hints from the fortune teller this elf has bought (the text is kept by the server, never here); missing means 0.
+  hints?: number;
+  // How many of each good this elf has bought (the per-good limit); missing means none.
+  bought?: Record<string, number>;
+  // While the tick is below this, the elf's tasks progress slowly (the trade-off of a boost); missing means it is not sluggish.
+  sluggishUntilTick?: number;
+  // How much of a tick's work gets done while sluggish (above 0 and below 1); missing means 0.5.
+  sluggishFactor?: number;
   // The player's wishes for which tasks to take; missing means the default (by value).
   preferences?: TaskPreferences;
 };

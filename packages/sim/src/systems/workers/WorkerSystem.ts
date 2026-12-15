@@ -19,9 +19,11 @@ export class WorkerSystem {
     const treated = new Set(
       workers.filter((w) => (w.treatUntilTick ?? 0) > tick).map((w) => w.id),
     );
+    // a sluggish elf (the trade-off of a boost) gets only a part of a tick's work done; with a treat as well the two cancel
+    const slowed = new Map(workers.filter((w) => (w.sluggishUntilTick ?? 0) > tick).map((w) => [w.id, w.sluggishFactor ?? 0.5]));
     const progressed = tasks.map((task) =>
       task.assignee
-        ? { ...task, ticksToFinish: task.ticksToFinish - (treated.has(task.assignee) ? 2 : 1) }
+        ? { ...task, ticksToFinish: task.ticksToFinish - (treated.has(task.assignee) ? 2 : 1) * (slowed.get(task.assignee) ?? 1) }
         : task,
     );
 

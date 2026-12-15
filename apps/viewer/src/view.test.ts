@@ -48,7 +48,7 @@ describe("tickView", () => {
     expect(view.tick).toBe(0);
     expect(view.visitors).toBe(10);
     expect(view.events).toEqual([]);
-    expect(view.workers).toEqual([{ id: W1, shortId: "aaaa", status: "idle", treated: false, level: 1, coins: 0, catLover: false }]);
+    expect(view.workers).toEqual([{ id: W1, shortId: "aaaa", status: "idle", treated: false, level: 1, coins: 0, wears: [], hints: 0, bought: {}, sluggish: false, catLover: false }]);
   });
 
   it("shows the start tick of a live feed at position 0", () => {
@@ -218,5 +218,28 @@ describe("the opening in the view", () => {
     expect(waiting.market).toEqual({ open: false, started: false });
     expect(waiting.befana).toEqual({ id: "x", startTick: 3 });
     expect("market" in tickView(rec(initial), 0)).toBe(false);
+  });
+});
+
+describe("tickView: what elves wear and sluggish ones", () => {
+  const rec = (workers: unknown[], tick = 5) => ({ initialState: { tick, Stalls: [], Workers: workers, SimTasks: [], visitors: 0 }, frames: [] }) as never;
+
+  it("carries the cosmetics, the count bought and whether the elf is sluggish at this tick", () => {
+    const view = tickView(rec([{ id: W1, wears: ["red_scarf", 3, "green_hat"], bought: { red_scarf: 1 }, sluggishUntilTick: 9 }, { id: "bbbb0000", sluggishUntilTick: 0 }]), 0);
+    expect(view.workers.map((w) => w.wears)).toEqual([["red_scarf", "green_hat"], []]);
+    expect(view.workers[0]!.bought).toEqual({ red_scarf: 1 });
+    expect(view.workers.map((w) => w.sluggish)).toEqual([true, false]); // an effect that has ended is over
+  });
+
+  it("shows an older day, without the fields, as nothing worn and not sluggish", () => {
+    const view = tickView(rec([{ id: W1 }]), 0);
+    expect(view.workers[0]).toMatchObject({ wears: [], bought: {}, sluggish: false });
+  });
+});
+
+describe("tickView: hints bought", () => {
+  it("carries how many hints an elf has bought (the text is never in a frame), and 0 for an older day", () => {
+    const rec = (workers: unknown[]) => ({ initialState: { tick: 1, Stalls: [], Workers: workers, SimTasks: [], visitors: 0 }, frames: [] }) as never;
+    expect(tickView(rec([{ id: W1, hints: 2 }, { id: "bbbb0000" }, { id: "cccc0000", hints: "x" }]), 0).workers.map((w) => w.hints)).toEqual([2, 0, 0]);
   });
 });

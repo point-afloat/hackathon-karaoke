@@ -7,7 +7,7 @@ import type { EventProducer } from "./EventProducer";
 export const BOOST_CHANCE = 0.004;
 export const WEATHER_CHANCE = 0.001;
 export const TREAT_CHANCE = 0.003;
-export const CHOIR_CHANCE = 0.0005; // about once in half an hour of play
+export const CHOIR_CHANCE = 0.003; // about every five and a half minutes of play (a long day is sure to have several)
 
 // Each producer draws its chance first and the details only when it hits, so the
 // draws of a tick are the same for the same seed.

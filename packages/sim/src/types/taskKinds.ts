@@ -31,9 +31,9 @@ export const POLISH_TICKS = 300;
 export const MAX_DECORATIONS = 10;
 export const DECORATION_BONUS = 0.02;
 
-// The chance per tick that polish and decorate work turns up. Rare on purpose.
-export const POLISH_CHANCE = 0.0005; // per stall without an open polish task
-export const DECORATE_CHANCE = 0.0008;
+// The chance per tick that polish and decorate work turns up. Tuned with SALE_PER_VISITOR and HELP_CHANCE_PER_VISITOR so that four elves get about one task a minute each (about 4 a minute in all at a tick a second).
+export const POLISH_CHANCE = 0.003; // per stall without an open polish task: about one every 5 minutes per stall
+export const DECORATE_CHANCE = 0.004; // about one every 4 minutes, until the square has its decorations
 
 // Wishes that are not tasks: what a player's elf likes to do with its free time. Petting the cats is
 // a private pastime: no task is made for it, it earns nothing and the sim keeps no state for it. It
@@ -47,8 +47,8 @@ export type Wish = (typeof WISH_NAMES)[number];
 
 // Visitors sometimes need a helping hand: a chance per visitor per tick, at most MAX_OPEN_HELP open
 // at a time, and a happy visitor tells friends (HELP_VISITORS more visitors when it is done).
-export const HELP_CHANCE_PER_VISITOR = 0.00004;
-export const MAX_OPEN_HELP = 3;
+export const HELP_CHANCE_PER_VISITOR = 0.0003;
+export const MAX_OPEN_HELP = 4;
 export const HELP_VISITORS = 2;
 
 // Preferences are valid when every wish is a known kind or pastime, no kind is repeated within a

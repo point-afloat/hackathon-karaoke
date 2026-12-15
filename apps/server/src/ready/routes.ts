@@ -17,6 +17,8 @@ export type ReadyRouteDeps = {
   isOpen: () => boolean;
   // Called at most once, with the last press; the opening takes it from there.
   onAllReady: () => void;
+  // Called when a press is counted (the opening has not started): lets something be prepared early, such as the fresh briefs.
+  onReady?: () => void;
   now: () => number;
   maxPlayers: number;
 };
@@ -66,6 +68,7 @@ export function createReadyRoutes(deps: ReadyRouteDeps): ReadyRoutes {
       if (!isOpen() && ready.size < deps.maxPlayers) {
         ready.add(workerId);
         userIds.set(workerId, session.id);
+        deps.onReady?.();
       }
       if (!asked && !isOpen() && ready.size >= needed) {
         asked = true;

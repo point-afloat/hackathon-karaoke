@@ -34,4 +34,9 @@ export type SimInput =
   // A commit by this worker, made in this 5-minute bin of the market's day (0 to 287). Lights the tree.
   | { type: "commit"; workerId: UUID; bin: number }
   // An agent of this worker finished: an ornament goes on the tree.
-  | { type: "hang_ornament"; workerId: UUID };
+  | { type: "hang_ornament"; workerId: UUID }
+  // A player buys a good at a stall with their elf's coins. Not valid (see whyNot) makes no event.
+  | { type: "buy_item"; workerId: UUID; stallId: UUID; itemId: string }
+  | { type: "set_worn"; workerId: UUID; itemId: string; on: boolean }
+  // A player buys a hint from the fortune teller with their elf's coins. Not valid (see whyNoHint) makes no event.
+  | { type: "buy_hint"; workerId: UUID };

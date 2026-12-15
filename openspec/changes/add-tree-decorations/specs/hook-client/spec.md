@@ -76,15 +76,15 @@ In hook mode the script SHALL take its URL, token and player from the environmen
 - **THEN** `doctor` says the server failed and which repository is not hooked, and that the rest is fine
 
 ### Requirement: The script can show the rules and install two Claude skills
-`rules` SHALL print the text the server serves as `rules.md`, or a clear message when it cannot be fetched. When `~/.claude` exists, `join` SHALL ask whether to install two user-level skills, `souk-rules` (explain the rules and answer questions from the printed rules only) and `souk-check` (run `doctor`, explain each failing part and its fix, never show the config file), each limited to running our own command; `--no-skills` SHALL skip the question and a missing `~/.claude` SHALL skip both. A skill file SHALL carry a marker, SHALL be replaced only while it still holds the marker, and SHALL be removed by `leave` on the same condition. The skills SHALL NOT contain the rules themselves.
+`rules` SHALL print the text the server serves as `rules.md`, or a clear message when it cannot be fetched. `join` SHALL ask (the question defaults to yes) whether to install two user-level skills, `souk-rules` (explain the rules and answer questions from the printed rules only) and `souk-check` (run `doctor`, explain each failing part and its fix, never show the config file), each limited to running our own command; `--no-skills` SHALL skip the question, and a missing `~/.claude` SHALL be created so that the skills are there whenever the player starts using Claude Code. A skill file SHALL carry a marker, SHALL be replaced only while it still holds the marker, and SHALL be removed by `leave` on the same condition. The skills SHALL NOT contain the rules themselves.
 
 #### Scenario: Installing
-- **WHEN** `join` runs with a `~/.claude` folder and the player answers yes
-- **THEN** both skill files exist and each allows only the script's own command
+- **WHEN** `join` runs and the player answers yes, with or without a `~/.claude` folder
+- **THEN** both skill files exist (the folder is created when missing) and each allows only the script's own command
 
-#### Scenario: No Claude
-- **WHEN** there is no `~/.claude` folder, or `--no-skills` is given
-- **THEN** no skill is written and nothing is asked
+#### Scenario: No skills
+- **WHEN** the player answers no, or `--no-skills` is given
+- **THEN** no skill is written, no `~/.claude` folder is created, and with `--no-skills` nothing is asked
 
 #### Scenario: An edited skill
 - **WHEN** a player has changed a skill file and runs `join` again

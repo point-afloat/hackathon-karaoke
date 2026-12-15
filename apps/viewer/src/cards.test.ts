@@ -45,7 +45,7 @@ describe("cardsOf", () => {
     const w = worker(1, "busy");
     const elf = { look: 2, hat: 1, scarf: 4, coat: 6 };
     const cards = cardsOf(view([w], [task("polish_stall", w.id)]), [{ id: w.id, name: "annika", elf }]);
-    expect(cards).toEqual([{ id: w.id, name: "annika", elf, subtitle: "Polishing a stall", active: true }]);
+    expect(cards).toEqual([{ id: w.id, name: "annika", elf, subtitle: "Polishing a stall", active: true, coins: 0 }]);
   });
 
   it("falls back to the short id for an elf nobody has named, with no avatar", () => {
@@ -92,5 +92,12 @@ describe("display names", () => {
   it("gives the ticker the shown name of a worker, and nothing for one nobody has named", () => {
     const nameOf = nameOfPlayer([{ id: "a", name: "annikaw", displayName: "Annika Weber" }, { id: "b", name: "bob" }]);
     expect([nameOf("a"), nameOf("b"), nameOf("c")]).toEqual(["Annika Weber", "bob", undefined]);
+  });
+});
+
+describe("coins on the cards", () => {
+  it("carries the whole coins of each elf", () => {
+    const view = { workers: [{ id: "a", shortId: "aaaa", status: "idle", treated: false, level: 1, coins: 7.6 }], tasks: [] } as never;
+    expect(cardsOf(view, [])[0]!.coins).toBe(7);
   });
 });

@@ -9,6 +9,9 @@ export const PALETTE = {
   snowShade: "#c4b2ec",
   gold: "#ffcf5a",
   goldGlow: "#ffe9a8",
+  scarfRed: "#c8323c", // bought cosmetics: a scarf, a hat, a lantern
+  hatGreen: "#2f8f4e",
+  lanternWood: "#7a4a2a",
   lantern: "#ffb347",
   rose: "#ff6fa8",
   wood: "#7b4a33",

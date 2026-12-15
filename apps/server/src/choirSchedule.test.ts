@@ -1,5 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { startTestMarket } from "./testHelpers";
+
+// These tests are about the scheduled choir, so the sim's own random choir (a few an hour) is left out.
+vi.mock("../../../packages/sim/src/systems/events/EventProducers/CozyProducers", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../../packages/sim/src/systems/events/EventProducers/CozyProducers")>();
+  return { ...original, ChoirProducer: class { produceEvent(): never[] { return []; } } };
+});
 
 type Started = Awaited<ReturnType<typeof startTestMarket>>;
 let started: Started | undefined;

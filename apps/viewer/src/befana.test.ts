@@ -111,7 +111,23 @@ describe("handing out", () => {
     };
     expect(run(BEFANA_HANDOUT_SECONDS - 2)?.calling).toBe(true);
     expect(run(BEFANA_HANDOUT_SECONDS - 2)?.handingOut).toBe(false);
-    expect(run(BEFANA_HANDOUT_SECONDS + 2)?.handingOut).toBe(true);
+    expect(run(BEFANA_HANDOUT_SECONDS + 4)?.handingOut).toBe(true); // at 1 s a tick: tick 30
+  });
+
+  it("starts at tick 30 after she arrived, whatever the length of a tick, and never before she has walked in", () => {
+    const at = (tickSeconds: number, seconds: number) => {
+      const b = new Befana();
+      b.sync({ id: "t", startTick: 0 }, 0, tickSeconds, 0);
+      let figure;
+      for (let t = 0; t <= seconds; t += 0.25) figure = b.update(t, 0.25);
+      return figure;
+    };
+    expect(at(1, 29)?.handingOut).toBe(false);
+    expect(at(1, 31)?.handingOut).toBe(true);
+    expect(at(2, 55)?.handingOut).toBe(false); // 30 ticks of 2 s
+    expect(at(2, 61)?.handingOut).toBe(true);
+    expect(at(0.1, BEFANA_WALK_SECONDS - 1)?.handingOut).toBe(false); // fast ticks: she has not walked in yet
+    expect(at(0.1, BEFANA_WALK_SECONDS + 1)?.handingOut).toBe(true);
   });
 });
 

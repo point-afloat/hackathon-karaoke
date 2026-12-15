@@ -16,7 +16,7 @@ export type ViewState = {
     maxStock: number;
     modifiers?: { factor: number; expiresAtTick: number; reason?: string }[];
   }[];
-  Workers: { id: string; releasing?: boolean; treatUntilTick?: number; level?: number; coins?: number; preferences?: { order?: string[] } }[];
+  Workers: { id: string; releasing?: boolean; treatUntilTick?: number; level?: number; coins?: number; wears?: string[]; hints?: number; bought?: Record<string, number>; sluggishUntilTick?: number; preferences?: { order?: string[] } }[];
   SimTasks: { id: string; type: string; stallId?: string; problem?: string; assignee?: string }[];
 };
 
@@ -30,6 +30,7 @@ export type ViewEvent = {
   reason?: string;
   kind?: string;
   level?: number;
+  itemId?: string;
 };
 
 export type ViewFrame = {

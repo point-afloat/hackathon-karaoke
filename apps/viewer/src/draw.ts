@@ -375,6 +375,7 @@ export function drawWorkerSprite(ctx: Ctx, atlas: SpriteAtlas, worker: SceneWork
     rect(ctx, lit, place.x - 1, place.y - height - 6 + bob, 1, 5);
     rect(ctx, lit, place.x - 3, place.y - height - 4 + bob, 5, 1);
   }
+  drawWorn(ctx, worker, place.x, place.y + bob, height, seconds, facing < 0 ? -1 : 1);
   if (worker.status === "releasing") {
     rect(ctx, PALETTE.releasing, place.x - 4, place.y - height - 3, 8, 1); // halo: this one is leaving
     rect(ctx, PALETTE.releasing, place.x - 4, place.y - height - 2, 1, 1);
@@ -437,6 +438,101 @@ type FigureLook = {
   level?: number;
 };
 
+// What an elf wears (bought at a stall; an id this viewer does not know draws nothing) and the sleepy look of a sluggish one, from the frame only.
+// The real stars the star stalls sell, drawn as a telescope sees a star: a point of light with a soft glow around it and the four thin
+// diffraction spikes of a reflector, on a patch of night sky, in the colour of the star's surface. Sirius A is a blue-white A1 star
+// (about 9,900 K) and the brightest in the sky; it scintillates strongly, so it flickers quickly with a hint of colour. Polaris is a
+// yellow-white F7 supergiant (about 6,000 K), a Cepheid that swells and fades a little over four days (here: slowly); it is the pole star.
+export const STAR_LOOKS = {
+  sirius: { core: "#ffffff", glow: "#a9c4ff", spike: "#cfe0ff", flicker: 9 },
+  polaris: { core: "#fffdf5", glow: "#ffe3a0", spike: "#fff0c8", flicker: 1.1 },
+} as const;
+
+export function drawStar(ctx: Ctx, which: "sirius" | "polaris", x: number, y: number, seconds: number): void {
+  const look = STAR_LOOKS[which];
+  // brightness: scintillation for Sirius (quick, uneven), the slow pulse of a Cepheid for Polaris
+  const unrest = which === "sirius" ? 0.6 + 0.4 * Math.abs(Math.sin(seconds * look.flicker) * Math.cos(seconds * 3.7)) : 0.8 + 0.2 * Math.sin(seconds * look.flicker);
+  const reach = which === "sirius" ? 5 : 4; // the brighter star has the longer spikes
+  const alpha = ctx.globalAlpha;
+  // a patch of night sky, so the star shows on the pale street
+  ctx.globalAlpha = alpha * 0.6;
+  rect(ctx, "#0a0620", x - 3, y - 4, 7, 9);
+  rect(ctx, "#0a0620", x - 4, y - 3, 9, 7);
+  // the glow (the wings of the point-spread function): wider, fainter, round
+  ctx.globalAlpha = alpha * 0.35 * unrest;
+  rect(ctx, look.glow, x - 2, y - 2, 5, 5);
+  ctx.globalAlpha = alpha * 0.6 * unrest;
+  rect(ctx, look.glow, x - 1, y - 1, 3, 3);
+  // the four diffraction spikes, fading with the distance from the core
+  for (let d = 1; d <= reach; d++) {
+    ctx.globalAlpha = alpha * unrest * (1 - (d - 1) / (reach + 1));
+    rect(ctx, look.spike, x + d, y, 1, 1);
+    rect(ctx, look.spike, x - d, y, 1, 1);
+    rect(ctx, look.spike, x, y + d, 1, 1);
+    rect(ctx, look.spike, x, y - d, 1, 1);
+  }
+  // the bright core
+  ctx.globalAlpha = alpha;
+  rect(ctx, look.core, x, y, 1, 1);
+  // Sirius is a double: the faint white dwarf Sirius B sits close beside the glare of Sirius A
+  if (which === "sirius") {
+    ctx.globalAlpha = alpha * 0.55;
+    rect(ctx, "#e8f0ff", x + 3, y - 2, 1, 1);
+  }
+  ctx.globalAlpha = alpha;
+}
+
+// `side` is which way a sprite elf faces (1 right, -1 left): the art is lopsided (head and body left of the frame's middle when it faces left),
+// so the things worn are fitted to it. Without `side` (the plain figure) they are centred.
+export function drawWorn(ctx: Ctx, worker: Pick<SceneWorker, "wears" | "sluggish">, x: number, y: number, height: number, seconds: number, side?: 1 | -1): void {
+  const cx = Math.round(x);
+  const top = Math.round(y - height);
+  const s = side ?? 1;
+  const hs = side === undefined ? 0 : 2 * s; // where the head and body are, from the middle (the art sits left of it when facing left)
+  for (const id of worker.wears ?? []) {
+    switch (id) {
+      case "red_scarf": {
+        // wound round the neck, just under the face, with one end hanging down in front
+        const neck = top + Math.round(height * 0.38);
+        rect(ctx, PALETTE.scarfRed, cx + hs - 3, neck, 6, 2);
+        rect(ctx, PALETTE.cream, cx + hs - 3, neck + 1, 6, 1); // a pale stripe along the lower edge
+        rect(ctx, PALETTE.scarfRed, cx + hs - 1, neck + 2, 2, 2);
+        break;
+      }
+      case "green_hat": {
+        // a knitted hat over the elf's cap: a pale brim across the forehead under a band of brighter green
+        rect(ctx, PALETTE.hatGreen, cx + hs - 3, top + 1, 6, 1);
+        rect(ctx, PALETTE.cream, cx + hs - 3, top + 2, 6, 1);
+        break;
+      }
+      case "candle_lantern": {
+        // hanging from the hand at the front: a handle, a brown frame and the candle's glow
+        const hand = top + Math.round(height * 0.55);
+        const lx = side === undefined ? cx + 4 : s > 0 ? cx + 3 : cx - 6;
+        rect(ctx, PALETTE.lanternWood, lx + 1, hand - 1, 1, 1);
+        rect(ctx, PALETTE.lanternWood, lx, hand, 3, 4);
+        rect(ctx, PALETTE.goldGlow, lx + 1, hand + 1, 1, 2);
+        break;
+      }
+      case "sirius":
+      case "polaris":
+        drawStar(ctx, id, cx + hs + (id === "sirius" ? 4 : -5), top - 9, seconds);
+        break;
+      default:
+        break; // a cosmetic of a newer game: nothing to draw
+    }
+  }
+  if (worker.sluggish) {
+    // sleepy: a small "z" that drifts up and fades back, slowly
+    const t = (seconds / 1.5) % 1;
+    const zy = top - 3 - Math.round(t * 4);
+    const zx = cx + 4 + Math.round(t * 2);
+    rect(ctx, PALETTE.cream, zx, zy, 3, 1);
+    rect(ctx, PALETTE.cream, zx + 1, zy + 1, 1, 1);
+    rect(ctx, PALETTE.cream, zx, zy + 2, 3, 1);
+  }
+}
+
 function drawFigure(ctx: Ctx, p: Point, look: FigureLook): void {
   const x = Math.round(p.x);
   const y = Math.round(p.y + (look.bob ?? 0));
@@ -484,6 +580,7 @@ export function drawWorker(ctx: Ctx, worker: SceneWorker, place: Point, seconds:
     level: worker.level,
     bob: walking || working ? (Math.sin(seconds * 10) > 0 ? 0 : -1) : 0,
   });
+  drawWorn(ctx, worker, place.x, place.y, 14, seconds);
 }
 
 const elfLookOf = (state: { avatars?: ReadonlyMap<string, Avatar>; painter?: ElfPainter }, id: string): ElfLook | undefined => {

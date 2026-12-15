@@ -99,15 +99,19 @@ The stall slots, the tree, the tent and the idle spots SHALL lie on the open gro
 - **THEN** it is inside the scene and outside every stall slot and the tent
 
 ### Requirement: The scene can be drawn with sprites
-`drawScene` SHALL accept an optional sprite atlas. With it, stalls, the tree, visitors and elves SHALL be drawn from sprites; without it, they SHALL be drawn as before. A stall in a slot SHALL be an open stall sprite and an empty slot a closed one, with the same look; open stalls SHALL NOT show their stock as a bar, but SHALL keep the low-stock sign and the sparkles. Visitors SHALL use townsfolk sprites by index: the first 41 figures SHALL all look different (39 ordinary townsfolk and the two named ones, Howl and Sophie), and only after that SHALL the ordinary ones start over; Howl and Sophie SHALL appear at most once each and never repeat. Elves SHALL use the sprite for their level, keep the treated glow and the releasing halo, and show a speech bubble while working. The tree SHALL carry one bauble for every four tree lights, at most 12.
+`drawScene` SHALL accept an optional sprite atlas. With it, stalls, the tree, visitors and elves SHALL be drawn from sprites; without it, they SHALL be drawn as before. A stall in a slot SHALL be an open stall sprite and an empty slot a closed one, with the same look; open stalls SHALL NOT show their stock as a bar, but SHALL keep the low-stock sign and the sparkles. Visitors SHALL use townsfolk sprites by index: the first 41 figures SHALL all look different (39 ordinary townsfolk and the two named ones, Howl and Sophie), and only after that SHALL the ordinary ones start over; Howl and Sophie SHALL appear at most once each and never repeat. Elves SHALL use the sprite for their level, keep the treated glow and the releasing halo, and show a speech bubble while working. The tree SHALL carry one ornament sprite for every ornament of the selected state, its look chosen from the player who hung it, and its lights SHALL show the commits of the selected state's tree (see "The tree is the time line of the day").
 
 #### Scenario: Open and closed stalls
 - **WHEN** a scene with one stall in slot 0 is drawn with sprites
 - **THEN** slot 0 is drawn with an open stall sprite and every other slot with a closed one
 
+#### Scenario: Ornaments are the hung ornaments
+- **WHEN** the state has 5 ornaments
+- **THEN** five ornament sprites are drawn on the tree, and none when it has none
+
 #### Scenario: Baubles grow with the tree lights
-- **WHEN** the tick gives 8 tree lights
-- **THEN** two baubles are drawn on the tree, and at 48 lights twelve
+- **WHEN** a state without a tree is drawn at a tick that gives 8 tree lights
+- **THEN** the old time-driven lights are drawn with two baubles, and at 48 lights twelve (only for states recorded before trees were kept)
 
 #### Scenario: Looks are used up before they repeat
 - **WHEN** a scene with 80 visitor figures is drawn with sprites
@@ -183,10 +187,14 @@ With sprites, elves and visitors SHALL face the way they last walked sideways: a
 - **THEN** it keeps the way it faced
 
 ### Requirement: The back stalls have their own look
-With a sprite atlas that has them, the two stalls at the back of the square SHALL always be drawn as the stargazer's stall (globe, books, stars; back left) and the cheese stall (back right), whether a stall is open in that slot or not. Without those sprites, they are drawn as the plain straight stalls, open or closed.
+With a sprite atlas that has them, the two stalls at the back of the square SHALL be drawn as the stargazer's stall (globe, books, stars; back left) and the cheese stall (back right) when a stall of the state is in their slot, and SHALL be drawn closed, with their shutters down and the same straight shape, when not. Without those sprites, they are drawn as the plain straight stalls, open or closed.
+
+#### Scenario: Open back stalls
+- **WHEN** the scene is drawn with sprites and the state has five stalls
+- **THEN** the stargazer's stall is drawn open and the cheese stall is drawn closed
 
 #### Scenario: Always the same look
-- **WHEN** the scene is drawn with sprites, with no stalls and again with one stall
+- **WHEN** the scene is drawn with sprites, with six stalls
 - **THEN** the stargazer's stall and the cheese stall are each drawn once and no plain straight stall is drawn
 
 ### Requirement: Decorations stand in the plaza
@@ -276,3 +284,74 @@ While `SimState.choir` is set, and with a sprite atlas that has the choir sprite
 #### Scenario: Depth
 - **WHEN** a singer stands in front of the tree and a visitor stands behind it
 - **THEN** the visitor is drawn before the singer
+
+### Requirement: A stall interior sells goods
+The interior of an open stall SHALL list the goods of its shelf with name, price and a Buy button to a signed-in viewer with an elf, and SHALL show the viewer's coins. A good that cannot be bought (too few coins, sold out, already bought) SHALL show its button disabled with the reason. After a purchase the panel SHALL show the new coins.
+
+#### Scenario: Cannot afford
+- **WHEN** the viewer has 2 coins and an item costs 4
+- **THEN** its button is disabled and says "not enough coins"
+
+#### Scenario: Not signed in
+- **WHEN** a viewer who is not signed in opens a stall
+- **THEN** the goods and their prices are shown without a Buy button
+
+### Requirement: Elves show what they wear and when they are sluggish
+An elf SHALL be drawn with each cosmetic in its `wears` list (an unknown id draws nothing), and while its `sluggishUntilTick` is above the selected tick it SHALL look sleepy (a slow bob and a small "z"). Both SHALL be derived only from the selected frame, so scrubbing and replay show them.
+
+#### Scenario: A hat on a replayed day
+- **WHEN** a frame is shown in which an elf wears a hat
+- **THEN** the hat is drawn on that elf without any call to the sim or the server
+
+### Requirement: The crystal ball offers a hint
+Clicking the crystal ball SHALL still show a fortune. For a signed-in viewer with an elf and a brief it SHALL also offer "Ask for a hint" with the price and the number left; a viewer who cannot ask SHALL see the reason (no brief yet, not enough coins, no hints left). While a hint is written a busy sign SHALL show. The bought hint SHALL be shown to its owner only, in the tent, and the number left SHALL be derived from the selected frame.
+
+#### Scenario: Not enough coins
+- **WHEN** a viewer with 2 coins clicks the crystal ball
+- **THEN** the offer is disabled and says "not enough coins"
+
+#### Scenario: A hint arrives
+- **WHEN** the viewer asks for a hint
+- **THEN** a busy sign shows, and then the hint text appears in the tent
+
+### Requirement: A stall can be entered
+Clicking an open stall on the plaza (a stall of the state is in its slot) SHALL open that stall's interior for that viewer only, drawn on the same canvas: a plank wall, a sign with the stall's name, two shelves whose boxes show how full the stall is, the stall's owner large and breathing behind a counter, and the Back button of the tent. Escape or the Back button SHALL return to the plaza. A closed stall, the back stalls included, SHALL not be entered. The interior is a placeholder layout until each stall has its own picture; it SHALL be drawn from the recorded state and the clock only.
+
+#### Scenario: A closed back stall
+- **WHEN** the viewer clicks a back stall whose slot has no stall
+- **THEN** nothing opens
+
+#### Scenario: An open stall
+- **WHEN** the viewer clicks an open stall
+- **THEN** its interior opens, and Escape returns to the plaza
+
+### Requirement: The tree is the time line of the day
+The tree SHALL be drawn undecorated from its own picture, with four string-light wires winding from its foot to its star, one for each of the first `players` players to commit (in the order of the state's tree), and one bulb on each wire for each time slot between the configured start and end. The first slot SHALL be at the foot and the last just under the star. A bulb SHALL never be dark: it SHALL have one of five stages chosen by the player's commits in its slot (the 5-minute bins of the state grouped into slots by the configured start, end and slot length; bins before the start in the first slot and bins from the end on in the last): 0 commits dim, 1 or 2 lit, 3 to 5 bright, 6 to 9 big, 10 or more sparkling. The colour of a bulb SHALL be the colour of its player's wire. A bulb SHALL stay where it is, and only its stage and, for the sparkling stage, its twinkle (from the clock) SHALL change. Changing the end time or the slot length SHALL regroup the same commits into the new slots without losing any. A state without a `tree` SHALL be drawn with the old time-driven lights and the baubles for every four of them.
+
+#### Scenario: Nothing yet
+- **WHEN** the tree has no commits and the slot length gives five slots
+- **THEN** 20 dim bulbs are drawn, five on each of four wires, from the foot to the star
+
+#### Scenario: Commits raise a bulb
+- **WHEN** a player has 1, 3, 6 and 10 commits in a slot
+- **THEN** that bulb is drawn lit, bright, big and sparkling in turn, and the player's other bulbs are unchanged
+
+#### Scenario: Other end time
+- **WHEN** the end time moves from 14:00 to 15:00, or the slot length from 60 to 30 minutes
+- **THEN** the bulbs are re-spaced to the new slots and every recorded commit still counts in the slot that holds its time
+
+#### Scenario: Early and late commits
+- **WHEN** a commit was made before the start or after the end
+- **THEN** it counts in the first or the last slot
+
+#### Scenario: More players than wires
+- **WHEN** five players have committed and four wires are set
+- **THEN** only the first four players' wires are drawn
+
+#### Scenario: An old recording
+- **WHEN** a recording's state has no tree
+- **THEN** the tree is drawn with one light per 20 ticks and one bauble for every four lights, as before
+
+#### Scenario: Stable places
+- **WHEN** one more commit or ornament arrives
+- **THEN** the bulbs and the earlier ornaments are drawn where they were

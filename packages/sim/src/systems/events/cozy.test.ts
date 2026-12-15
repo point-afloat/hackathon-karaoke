@@ -68,7 +68,7 @@ describe("the builders of cozy events", () => {
       kinds.add(makeWeather(rng).kind);
       treats.add(makeWorkerTreat(rng, ID).reason);
     }
-    expect(reasons.size).toBe(STALL_BOOST_REASONS.length);
+    expect([...reasons].sort()).toEqual(STALL_BOOST_REASONS.filter((r) => r !== "choir_nearby").sort()); // a random boost never has the choir's reason
     expect(kinds.size).toBe(WEATHER_KINDS.length);
     expect(treats.size).toBe(TREAT_REASONS.length);
   });

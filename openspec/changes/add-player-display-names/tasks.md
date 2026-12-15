@@ -10,4 +10,4 @@
 
 ## 3. Check
 
-- [ ] 3.1 Sync the specs, run `openspec validate --specs` and all packages. Verify: all green.
+- [x] 3.1 Sync the specs, run `openspec validate --specs` and all packages. Verify: all green.

@@ -77,9 +77,13 @@ describe("the opening of a day", () => {
     expect(s.market?.open).toBe(false);
 
     await post("/api/brief", alice);
-    tick(80);
+    await post("/api/brief/continue", alice);
+    tick(40);
     expect((await state(alice)).market?.open).toBe(false); // bob has not come to her yet
     await post("/api/brief", bob);
+    tick(5);
+    expect((await state(alice)).market?.open).toBe(false); // he has taken it but is still reading
+    await post("/api/brief/continue", bob);
     tick(2);
     s = await state(alice);
     expect(s.market).toMatchObject({ open: true, started: false });
@@ -107,15 +111,17 @@ describe("the opening of a day", () => {
     const bob = await signIn("bob");
     await post("/api/ready", alice);
     await post("/api/ready", bob);
-    tick(30);
+    tick(5);
     let s = await state(alice);
     expect(s.befana).toBeDefined();
     expect(s.market?.open).toBe(false); // an old brief does not count: they have not come to her
     await post("/api/brief", alice);
     await post("/api/brief", bob);
+    await post("/api/brief/continue", alice);
+    await post("/api/brief/continue", bob);
+    tick(10);
+    expect((await state(alice)).market?.open).toBe(false); // she stays and calls for a while: the surprises come at tick 30
     tick(20);
-    expect((await state(alice)).market?.open).toBe(false); // she stays and calls for a while
-    tick(40);
     s = await state(alice);
     expect(s.market).toMatchObject({ open: true, started: false });
     expect(s.Stalls).toHaveLength(0);
@@ -134,9 +140,9 @@ describe("the opening of a day", () => {
     await post("/api/ready", alice);
     await post("/api/ready", bob);
     await post("/api/brief", alice);
-    tick(100);
+    tick(40);
     expect((await state(alice)).market?.open).toBe(false);
-    tick(250);
+    tick(15);
     expect((await state(alice)).market?.open).toBe(true);
   });
 });
@@ -152,5 +158,42 @@ describe("SKIP_INTRO", () => {
     expect(s.Stalls.length).toBeGreaterThanOrEqual(1);
     const ready = (await (await fetch(`${started!.url}/api/ready`, { headers: { cookie: alice } })).json()) as { open: boolean };
     expect(ready.open).toBe(true);
+  });
+});
+
+describe("drawing a brief again", () => {
+  it("is possible from the first opening of the brief, until La Befana leaves", async () => {
+    const { signIn, post, state, tick } = await start();
+    const alice = await signIn("alice");
+    const bob = await signIn("bob");
+    const reroll = async (c: string) => (await post("/api/brief/reroll", c)).status;
+    const left = async (c: string) => ((await (await fetch(`${started!.url}/api/brief`, { headers: { cookie: c } })).json()) as { rerollsLeft: number }).rerollsLeft;
+    await post("/api/ready", alice);
+    await post("/api/ready", bob);
+    tick(5);
+    await post("/api/brief", alice);
+    expect(await left(alice)).toBeGreaterThan(0); // open at once with the first brief
+    expect(await reroll(alice)).toBe(200);
+    tick(30);
+    await post("/api/brief", bob);
+    await post("/api/brief/continue", alice);
+    await post("/api/brief/continue", bob);
+    tick(3);
+    expect((await state(alice)).market?.open).toBe(true); // everyone has pressed continue: she sets off
+    expect(await reroll(alice)).toBe(200); // she is still there for a few ticks
+    tick(10);
+    expect(await reroll(alice)).toBe(409); // and now she has gone
+    expect(await left(alice)).toBe(0);
+  });
+});
+
+describe("pressing continue", () => {
+  it("needs a session and a brief, and only counts the one who pressed", async () => {
+    const { signIn, post } = await start();
+    const alice = await signIn("alice");
+    expect((await fetch(`${started!.url}/api/brief/continue`, { method: "POST" })).status).toBe(401);
+    expect((await post("/api/brief/continue", alice)).status).toBe(409); // no brief yet
+    await post("/api/brief", alice);
+    expect((await post("/api/brief/continue", alice)).status).toBe(200);
   });
 });

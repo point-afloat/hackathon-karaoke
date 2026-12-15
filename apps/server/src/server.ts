@@ -16,8 +16,11 @@ import type { SimRecorder } from "../../../packages/sim/src/recording/SimRecorde
 import { createAuthRoutes, type AuthOptions } from "./auth/routes";
 import { createAvatarRoutes, type AvatarOptions } from "./avatars/routes";
 import { createBriefRoutes, type BriefOptions } from "./briefs/routes";
+import { createHintRoutes } from "./briefs/hintRoutes";
+import { loadPool } from "./briefs/pool";
 import { createTombolaRoutes, type TombolaOptions } from "./tombola/routes";
 import { createPreferenceRoutes } from "./preferences/routes";
+import { createPurchaseRoutes } from "./purchase/routes";
 import { PlayerRegistry } from "./players";
 import { parseDebugAction } from "./debugActions";
 import { createReadyRoutes } from "./ready/routes";
@@ -224,9 +227,36 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
     return false;
   };
 
+  // A brief can be drawn again only while La Befana hands the surprises out: from the moment she is on the plaza until she is sent away (the brief itself can be taken from tick BEFANA_MIN_TICKS).
+  // A day with no opening to wait for (no sign-in wait, SKIP_INTRO) has no handout, so there the draw stays open.
+  const handingOut = (s: SimState): boolean =>
+    s.befana !== undefined || s.market === undefined || (s.market.open && (s.market.openedTick ?? 0) === 0); // opened at tick 0: SKIP_INTRO
+
   // who has asked La Befana for their surprise in this opening (a player with a brief from an earlier day still has to come to her)
   const tookSurprise = new Set<number>();
-  const briefRoutes = authRoutes && options.briefs ? createBriefRoutes({ ...options.briefs, sessionOf: authRoutes.sessionOf, onTaken: (id) => tookSurprise.add(id) }) : undefined;
+  // who pressed "Continue" on it: she leaves when every ready player has, or after the fallback
+  const continued = new Set<number>();
+  const briefRoutes = authRoutes && options.briefs ? createBriefRoutes({ ...options.briefs, sessionOf: authRoutes.sessionOf, onTaken: (id) => {
+          tookSurprise.add(id);
+        },
+        onContinued: (id) => {
+          continued.add(id);
+          phases?.check();
+        }, canReroll: () => handingOut(run.state()) }) : undefined;
+
+  // hints for the player's own brief, bought at the fortune teller (the coins are taken by the sim; the text stays here)
+  const hintRoutes = authRoutes && options.briefs
+    ? createHintRoutes({
+        sessionOf: authRoutes.sessionOf,
+        store: options.briefs.store,
+        pool: options.briefs.pool ?? loadPool(),
+        state: () => run.state(),
+        push: (input) => queue.push(input),
+        take: (player) => playerLimit.take(player),
+        readBody,
+        ...(options.briefs.hint ? { write: options.briefs.hint } : {}),
+      })
+    : undefined;
 
   const tombolaRoutes = authRoutes && options.tombola ? createTombolaRoutes({ ...options.tombola, sessionOf: authRoutes.sessionOf }) : undefined;
 
@@ -264,6 +294,7 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
         needed: treeSettings.players,
         isOpen: () => run.state().market?.open !== false || run.state().befana !== undefined,
         onAllReady: () => phases?.check(),
+        onReady: () => briefRoutes?.prefetch(), // the fresh briefs are written while the others get ready
         now: limitClock,
         maxPlayers: limits.maxPlayers,
       })
@@ -273,7 +304,7 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
         needed: treeSettings.players,
         readyIds: () => readyRoutes.readyIds(),
         // with briefs off there is nothing to hand out
-        hasBrief: (id) => !options.briefs || tookSurprise.has(id),
+        hasBrief: (id) => !options.briefs || continued.has(id),
         hasElf: (id) => options.avatars?.store.get(id) !== undefined,
         state: () => run.state(),
         push: (input) => queue.push(input),
@@ -299,6 +330,17 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
         take: (player) => playerLimit.take(player),
         readBody,
         known: (player) => players.record(player),
+      })
+    : undefined;
+
+  // players buy goods at the stalls with the coins of their elf; the goods list is public
+  const purchaseRoutes = authRoutes
+    ? createPurchaseRoutes({
+        sessionOf: authRoutes.sessionOf,
+        state: () => run.state(),
+        push: (input) => queue.push(input),
+        take: (player) => playerLimit.take(player),
+        readBody,
       })
     : undefined;
 
@@ -451,6 +493,10 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
       authRoutes.handle(req, res, pathname).catch(fail);
       return;
     }
+    if (hintRoutes?.matches(method, pathname)) {
+      hintRoutes.handle(req, res, method).catch(fail);
+      return;
+    }
     if (briefRoutes?.matches(method, pathname)) {
       briefRoutes.handle(req, res, pathname, method).catch(fail);
       return;
@@ -473,6 +519,10 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
     }
     if (avatarRoutes?.matches(method, pathname)) {
       avatarRoutes.handle(req, res, method).catch(fail);
+      return;
+    }
+    if (purchaseRoutes?.matches(method, pathname)) {
+      purchaseRoutes.handle(req, res, method, pathname).catch(fail);
       return;
     }
     if (preferenceRoutes?.matches(method, pathname)) {

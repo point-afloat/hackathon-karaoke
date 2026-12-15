@@ -3,9 +3,13 @@ import type { SimContext } from "../../types/SimContext";
 import type { EventProducer } from "./EventProducers/EventProducer";
 import type { SimState } from "../../types/simstate";
 import { BEFANA_LEAVE_TICKS } from "../../types/market";
+import { boughtCount, goodById, whyNot, whyNotWorn } from "../../goods/goods";
+import { HINT_PRICE, whyNoHint } from "../../goods/hints";
+import { STAMINA_MAX } from "../../types/taskKinds";
 import { TEST_STALL } from "../../types/testStall";
 import { EMPTY_TREE, MAX_ORNAMENTS } from "../../types/tree";
 import { REFILL_TICKS } from "../tasks/TaskProducers/StallTaskProducer";
+import { STARTING_COINS } from "../../goods/hints";
 
 export class EventSystem {
 
@@ -37,9 +41,9 @@ export class EventSystem {
           break;
 
         case "worker_join":
-          // a join for an id that is already in the market changes nothing
+          // a join for an id that is already in the market changes nothing; a new elf starts with its first coins
           if (!next.Workers.some((w) => w.id === event.workerId)) {
-            next = { ...next, Workers: [...next.Workers, { id: event.workerId }] };
+            next = { ...next, Workers: [...next.Workers, { id: event.workerId, coins: STARTING_COINS }] };
           }
           break;
 
@@ -189,6 +193,50 @@ export class EventSystem {
           next = { ...next, tree: { ...tree, ornaments: [...tree.ornaments, event.workerId].slice(-MAX_ORNAMENTS) } };
           break;
         }
+
+        case "item_buy": {
+          // checked again against the state as it is now: an earlier event of this tick may have spent the coins or the stock
+          const good = goodById(event.itemId);
+          if (!good || whyNot(next, event.workerId, event.stallId, event.itemId)) break;
+          const tick = next.tick;
+          next = {
+            ...next,
+            Stalls: next.Stalls.map((st) => (st.id === event.stallId ? { ...st, stock: st.stock - (good.stockUse ?? 1) } : st)),
+            Workers: next.Workers.map((w) => {
+              if (w.id !== event.workerId) return w;
+              const paid = { ...w, coins: (w.coins ?? 0) - good.price, bought: { ...w.bought, [good.id]: boughtCount(w.bought, good.id) + 1 } };
+              if (good.kind === "cosmetic") return { ...paid, wears: [...(w.wears ?? []), good.id] };
+              const cheered = { ...paid, stamina: Math.min(STAMINA_MAX, (w.stamina ?? STAMINA_MAX) + good.staminaNow) };
+              if (good.sluggishTicks === undefined || good.sluggishFactor === undefined) return cheered;
+              // never shorter than an effect that is still running
+              return { ...cheered, sluggishUntilTick: Math.max(w.sluggishUntilTick ?? 0, tick + good.sluggishTicks), sluggishFactor: good.sluggishFactor };
+            }),
+          };
+          break;
+        }
+
+        case "worn_set":
+          // checked again against the state as it is now
+          if (whyNotWorn(next, event.workerId, event.itemId)) break;
+          next = {
+            ...next,
+            Workers: next.Workers.map((w) => {
+              if (w.id !== event.workerId) return w;
+              const worn = w.wears ?? [];
+              if (event.on) return worn.includes(event.itemId) ? w : { ...w, wears: [...worn, event.itemId] };
+              return { ...w, wears: worn.filter((id) => id !== event.itemId) };
+            }),
+          };
+          break;
+
+        case "hint_buy":
+          // checked again against the state as it is now: an earlier event of this tick may have spent the coins or the last hint
+          if (whyNoHint(next, event.workerId)) break;
+          next = {
+            ...next,
+            Workers: next.Workers.map((w) => (w.id === event.workerId ? { ...w, coins: (w.coins ?? 0) - HINT_PRICE, hints: (w.hints ?? 0) + 1 } : w)),
+          };
+          break;
 
         case "worker_level_up":
           // made by the worker system and already in the state: nothing to apply

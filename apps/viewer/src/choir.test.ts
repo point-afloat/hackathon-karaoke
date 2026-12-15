@@ -217,11 +217,17 @@ describe("Choir.sync: following the frames", () => {
     expect(figures.length).toBeGreaterThan(0);
   });
 
-  it("scales the duration by the length of a tick", () => {
+  it("scales the duration by the length of a tick, and never makes it shorter than the singers need", () => {
     const choir = new Choir();
-    choir.sync(frame, 100, 0.5, 0); // 40 ticks of half a second: 20 seconds
-    for (let t = 0.1; t < 40; t += 0.1) choir.update(t, 0.1);
+    choir.sync(frame, 100, 2, 0); // 40 ticks of two seconds: 80 seconds
+    for (let t = 0.1; t < 70; t += 0.1) choir.update(t, 0.1);
+    expect(choir.running).toBe(true);
+    for (let t = 70; t < 110; t += 0.1) choir.update(t, 0.1);
     expect(choir.running).toBe(false);
+    const fast = new Choir();
+    fast.sync(frame, 100, 0.5, 0); // 40 ticks of half a second would be 20 seconds: the minimum holds
+    for (let t = 0.1; t < 30; t += 0.1) fast.update(t, 0.1);
+    expect(fast.running).toBe(true);
   });
 
   it("keeps the choir that is out when a frame shows none", () => {
@@ -230,5 +236,22 @@ describe("Choir.sync: following the frames", () => {
     choir.update(0, 0);
     choir.sync(undefined, 141, 1, 5);
     expect(choir.running).toBe(true);
+  });
+});
+
+describe("a choir of a fast sim", () => {
+  it("still walks in, sings and walks out when its ticks are short (the choir lasts fewer seconds than the walking takes)", () => {
+    for (const tickSeconds of [1, 0.25, 0.1]) {
+      const c = new Choir();
+      let t = 0;
+      let sang = false;
+      c.sync({ id: "a", startTick: 10, endTick: 50 }, 10, tickSeconds, t);
+      for (let i = 0; i < 60 * 60; i++) {
+        t += 1 / 60;
+        if (c.update(t, 1 / 60).some((f) => f.singing)) sang = true;
+      }
+      expect(sang).toBe(true);
+      expect(c.running).toBe(false); // and gone again
+    }
   });
 });

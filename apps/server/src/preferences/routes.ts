@@ -47,6 +47,7 @@ export function createPreferenceRoutes(options: PreferenceOptions): PreferenceRo
     const worker = state().Workers.find((w) => w.id === workerIdFor(login));
     return {
       player: login,
+      workerId: workerIdFor(login), // the id of the own elf in the frames (the viewer finds its coins and goods with it)
       joined: worker !== undefined,
       order: worker?.preferences?.order ?? [],
       refused: worker?.preferences?.refused ?? [],

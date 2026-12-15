@@ -39,11 +39,15 @@ A tier is reached when a card has 2 (ambo), 3 (terno), 4 (quaterna) or 5 (cinqui
 - **THEN** that player wins the tier when the card is made
 
 ### Requirement: The ambo winner gets a secret amendment
-The ambo winner SHALL get one amendment, written for their brief by Mistral when configured (otherwise from a handwritten list), checked to be 10 to 300 characters, stored with the prize, and returned only to that player. A Mistral failure SHALL fall back to the list. Players without a brief SHALL get an amendment from the list.
+The ambo winner SHALL get one amendment, an entry of `tombolaTwists` in the pool file chosen at random, shown only to the winner.
+
+#### Scenario: Amendment text
+- **WHEN** the ambo prize is drawn
+- **THEN** the winner's own view holds one of the twists and the public view says only that a prize went to them
 
 #### Scenario: Private text
-- **WHEN** alice wins ambo
-- **THEN** only alice's own view holds the amendment; the public view says only that a prize went to alice
+- **WHEN** the ambo prize is drawn
+- **THEN** only the winner's own view holds the amendment; the public view says only that a prize went to the winner
 
 ### Requirement: The public sees numbers and prizes, never amendments
 `GET /api/tombola/public` SHALL answer without a session with the drawn numbers in order and the prizes (tier, login, draw number), and nothing else. Tombola answers SHALL NOT be cached. No amendment text and no card SHALL appear in the stream, the snapshot, the day file, the public view or the console.

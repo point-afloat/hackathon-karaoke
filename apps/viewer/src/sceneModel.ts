@@ -17,7 +17,7 @@ export type SceneStall = {
   boosted: boolean;
   musicianUntil?: number; // the tick at which this stall's street musician leaves; missing when there is none
 };
-export type SceneWorker = { id: string; shortId: string; status: WorkerStatus; target: Point; treated: boolean; level: number };
+export type SceneWorker = { id: string; shortId: string; status: WorkerStatus; target: Point; treated: boolean; level: number; wears?: string[]; sluggish?: boolean };
 
 // What to draw for a tick, with no drawing in it.
 export type SceneModel = {
@@ -63,7 +63,7 @@ export function buildScene(view: TickView, cats?: ReadonlyMap<string, Point>): S
         : lover
           ? besideCat(cats?.get(lover) ?? catPosition(lover, 0))
           : IDLE_SPOTS[idleCount++ % IDLE_SPOTS.length]!;
-    return { id: w.id, shortId: w.shortId, status: w.status, target, treated: w.treated, level: w.level };
+    return { id: w.id, shortId: w.shortId, status: w.status, target, treated: w.treated, level: w.level, ...(w.wears ? { wears: w.wears } : {}), ...(w.sluggish ? { sluggish: true } : {}) };
   });
 
   return {

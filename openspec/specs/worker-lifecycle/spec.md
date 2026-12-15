@@ -65,3 +65,46 @@ Applying a `task_create` event SHALL add a refill task for the named stall, with
 #### Scenario: Duplicate task
 - **WHEN** the stall already has an open refill task and `task_create` arrives for it
 - **THEN** no second task is added
+
+### Requirement: An elf can wear things and be sluggish
+An elf SHALL be able to carry `wears` (cosmetic ids) and `sluggishUntilTick`. Missing fields SHALL mean nothing worn and not sluggish, so states of older days stay valid. An elf that leaves SHALL take them with it.
+
+#### Scenario: An older state
+- **WHEN** a state has elves without these fields
+- **THEN** a tick advances it as before, and no elf is sluggish
+
+### Requirement: Coins can be spent
+The coins of an elf SHALL go down only by a valid purchase, by exactly its price, and SHALL never become negative. Earning coins SHALL work as before.
+
+#### Scenario: Spend and earn
+- **WHEN** an elf with 5 coins buys an item for 3 and then finishes a task worth 2
+- **THEN** it has 4 coins
+
+### Requirement: An elf counts its hints
+An elf SHALL be able to carry `hints`, the number of hints it has bought, with a missing number meaning 0, so states of older days stay valid. Coins SHALL also be spent by a valid hint purchase, by exactly its price, and never below zero.
+
+#### Scenario: An older state
+- **WHEN** a state has elves without `hints`
+- **THEN** a tick advances it as before
+
+### Requirement: A new worker starts with coins
+When a worker joins the market, the sim SHALL give it 5 coins (`STARTING_COINS`), so that a new player can buy something at once. A join for a worker that is already in the market SHALL change nothing, and workers that joined earlier, or in a recording made before this rule, keep the coins they have.
+
+#### Scenario: A worker joins
+- **WHEN** a worker that is not in the market joins
+- **THEN** it is added with 5 coins
+
+#### Scenario: A worker joins again
+- **WHEN** a worker that is already in the market joins
+- **THEN** its coins are unchanged
+
+### Requirement: What an elf wears is a choice among what it owns
+An elf owns the cosmetics it has bought (its `bought` counts) and wears some of them (`wears`, missing meaning none). Buying a cosmetic SHALL put it on, and `set_worn` SHALL then put it on or off without touching coins, stock or `bought`.
+
+#### Scenario: Bought and put on
+- **WHEN** an elf buys a green hat
+- **THEN** it owns the hat and wears it
+
+#### Scenario: Taken off, still owned
+- **WHEN** the elf takes the hat off
+- **THEN** it still owns the hat (a second purchase is refused as already bought) and wears no hat

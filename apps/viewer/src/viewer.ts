@@ -1,7 +1,7 @@
 import { type Clock } from "./clock.js";
 import { KIND_LABELS, loadPreferences, move, savePreferences, toggleNever, type Draft } from "./preferences.js";
 import { cardsOf, nameOfPlayer, parsePlayers, type PlayerInfo } from "./cards.js";
-import { PANEL_TITLES, closedPanels, hudTexts, onKey, togglePanel, type HudTexts, type PanelName, type PanelState } from "./hud.js";
+import { PANEL_TITLES, closedPanels, hudTexts, tokensPlate, totalTokens, onKey, togglePanel, type HudTexts, type PanelName, type PanelState } from "./hud.js";
 import { actionFor, sendDebugAction, type Press } from "./debugPanel.js";
 import { STRIPES_INDEX, drawScene } from "./draw.js";
 import { drawTentInterior } from "./drawTentInterior.js";
@@ -11,11 +11,13 @@ import { Befana, hitBefana, type BefanaFigure } from "./befana.js";
 import { Musicians } from "./musician.js";
 import { SIGHTING_SECONDS, foundLine, stripesSighting } from "./sighting.js";
 import { FoundStripes, hitStripes } from "./stripesFound.js";
-import { befanaHint, chainFor, nextStep, withCustomising, surpriseFailed, surpriseOffer, surpriseTaken, type Chain, type SurpriseView } from "./surprise.js";
+import { befanaHint, chainFor, nextStep, withCustomising, surpriseDrawing, surpriseFailed, surpriseOffer, surpriseTaken, type Chain, type SurpriseView } from "./surprise.js";
 import { PREVIEW_STEPS, previewTree, treeSettingsOf } from "./treeLights.js";
 import { CHOIR_AUDIENCE, CHOIR_STANDOFF, Crowd, Facings, HEIGHT, TENT, WIDTH, Walkers, stallAt, type Point } from "./layout.js";
 import { LiveFeed, type Snapshot } from "./live.js";
-import { briefLines, drawMyBrief, loadBriefState, type BriefState } from "./briefs.js";
+import { askForHint, hintOffer, loadHints, refusedHint, type MyHints } from "./hints.js";
+import { NOTHING_OWNED, boughtMessage, buyGood, loadGoods, refusedMessage, setWorn, shopRows, wardrobeRows, type Goods, type Me as ShopMe } from "./shop.js";
+import { briefHints, briefLines, drawMyBrief, loadBriefState, rerollMyBrief, type BriefState } from "./briefs.js";
 import { authView, loadAuthState, pageFor, signOut, type AuthState } from "./me.js";
 import { cardCells, drawNext, loadTombolaState, prizeLine } from "./tombola.js";
 import { loadAtlas, type SpriteAtlas } from "./sprites.js";
@@ -139,6 +141,7 @@ function announce(line: string): void {
   }, SIGHTING_SECONDS * 1000);
 }
 let foundAnnounced: string | undefined; // the find that has been announced on this page
+let tokensTitle = "";
 function applyHud(texts: HudTexts, notice?: string): void {
   lastHud = { texts, notice };
   notice = notice ?? sighting;
@@ -146,6 +149,7 @@ function applyHud(texts: HudTexts, notice?: string): void {
   el("title-text").textContent = texts.title;
   el("badge").textContent = texts.badge;
   el("tokens-text").textContent = texts.tokens;
+  el("tokens").title = tokensTitle;
   const lines = notice ? [notice, ...texts.messages.slice(-1).filter((m) => m !== notice)] : texts.messages;
   el("ticker-lines").replaceChildren(
     ...lines.map((line) => {
@@ -203,7 +207,7 @@ function applyCards(view: TickView): void {
       const name = document.createElement("b");
       name.textContent = card.name;
       const sub = document.createElement("span");
-      sub.textContent = card.subtitle;
+      sub.textContent = `${card.subtitle} \u00b7 ${card.coins} ${card.coins === 1 ? "coin" : "coins"}`;
       who.append(name, sub);
       const dot = document.createElement("div");
       dot.className = "dot";
@@ -244,6 +248,7 @@ function setupPanels(onOpen: (name: PanelName) => void = () => {}, onClose: (nam
 // the join guide follows the creator. One step at a time, each only when no panel is open; a step that does not apply is not in the chain.
 let currentPanel: PanelName | undefined;
 let chain: Chain | undefined;
+let holdsBrief = false; // the server has a brief for this player (seen in the bag or just taken), whatever the opening still asks of them
 let needsBrief = false; // this player has no brief yet: La Befana gets a hint and a click takes it
 let befanaPlace: Point | undefined; // where she stands now (while she is in the picture)
 let befanaCalling = false; // she stands at her place and calls: a click on her takes the surprise
@@ -259,6 +264,7 @@ function startChain(next: Chain, openCreator: () => void): void {
 
 // The player took their brief, from La Befana or from the brief panel: the hint goes.
 function briefTaken(): void {
+  holdsBrief = true;
   needsBrief = false;
   if (chain) chain = { ...chain, surprise: false };
 }
@@ -287,6 +293,24 @@ function stepChain(): void {
   } else if (step === "done") chain = undefined;
 }
 
+// A line with the moving sign, for the brief panel.
+function busyLine(text: string): HTMLElement {
+  const line = document.createElement("p");
+  line.className = "busy-line";
+  line.append(busySign(), ` ${text}`);
+  return line;
+}
+
+// A moving sign for something that takes a moment (three dots that pulse), for a screen reader a status line.
+function busySign(): HTMLElement {
+  const sign = document.createElement("div");
+  sign.className = "busy";
+  sign.setAttribute("role", "status");
+  sign.setAttribute("aria-label", "Working on it");
+  for (let i = 0; i < 3; i++) sign.append(document.createElement("span"));
+  return sign;
+}
+
 // La Befana's panel: her words and one button; the brief is shown here to its owner only and is not kept anywhere else.
 function paintSurprise(view: SurpriseView): void {
   const box = el("surprise");
@@ -294,6 +318,10 @@ function paintSurprise(view: SurpriseView): void {
   const text = document.createElement("p");
   text.textContent = view.text;
   box.append(text);
+  if (view.kind === "drawing") {
+    box.append(busySign());
+    return;
+  }
   if (view.kind === "taken") {
     const list = document.createElement("dl");
     for (const line of view.lines) {
@@ -310,10 +338,11 @@ function paintSurprise(view: SurpriseView): void {
   button.textContent = view.button;
   button.addEventListener("click", () => {
     if (view.kind === "taken") {
+      void fetch("/api/brief/continue", { method: "POST" }).catch(() => {}); // she may leave once everyone has said so
       panels?.close();
       return;
     }
-    button.disabled = true;
+    paintSurprise(surpriseDrawing());
     void drawMyBrief((url, init) => fetch(url, init)).then((brief) => {
       paintSurprise(brief ? surpriseTaken(brief) : surpriseFailed());
       if (brief) {
@@ -323,6 +352,23 @@ function paintSurprise(view: SurpriseView): void {
     });
   });
   box.append(button);
+  if (view.kind === "taken" && view.rerollsLeft !== undefined) {
+    // the surprise can be swapped right here, while she is still handing them out (the server refuses it after she has left)
+    const again = document.createElement("button");
+    again.type = "button";
+    again.textContent = `Draw another (${view.rerollsLeft} left)`;
+    again.addEventListener("click", () => {
+      paintSurprise(surpriseDrawing());
+      void rerollMyBrief((url, init) => fetch(url, init))
+        // a draw that was refused (she has left, none left) shows the brief the player still holds, as the server now reports it
+        .then((brief) => brief ?? drawMyBrief((url, init) => fetch(url, init)))
+        .then((brief) => {
+          paintSurprise(brief ? surpriseTaken(brief) : surpriseFailed());
+          void showBriefs(true);
+        });
+    });
+    box.append(again);
+  }
 }
 
 // Whether a click at p is on La Befana and takes the surprise: she is handing out the surprises (after all her calls) and this player has not taken theirs.
@@ -603,7 +649,7 @@ async function showPreferences(draftIn?: Draft): Promise<void> {
   const draft = state.draft;
   const meta = document.createElement("p");
   meta.className = "meta";
-  meta.textContent = `Tokens ${draft.coins} \u00b7 Stamina ${draft.stamina}/100. Tasks higher up are taken first; "never" tasks are left alone.`;
+  meta.textContent = `Your coins ${draft.coins} \u00b7 Stamina ${draft.stamina}/100. Tasks higher up are taken first; "never" tasks are left alone.`;
   const list = document.createElement("ol");
   for (const row of draft.rows) {
     const item = document.createElement("li");
@@ -749,13 +795,88 @@ function showCreator(): void {
   const choices = document.createElement("div");
   choices.className = "choices";
   choices.append(looks, ...rows, nameRow, save, message);
+  const wardrobe = document.createElement("div");
+  wardrobe.id = "wardrobe";
+  wardrobe.className = "wardrobe";
+  choices.append(wardrobe);
   box.append(preview, choices);
+  wardrobeShown = "";
+  if (latestView) showWardrobe(latestView);
+}
+
+// What the elf owns, as checkboxes: ticked while worn. Refreshed with every frame (the sim confirms a choice a tick later).
+let latestView: TickView | undefined;
+let wardrobeShown = "";
+let askedWardrobeGoods = false;
+let wardrobeNote = "";
+const wearPending = new Map<string, boolean>();
+function showWardrobe(view: TickView): void {
+  const box = document.getElementById("wardrobe");
+  if (!box || !signedInNow) return;
+  if (!askedWardrobeGoods) {
+    askedWardrobeGoods = true;
+    void loadGoods((url, init) => fetch(url, init)).then((g) => {
+      goodsList = g;
+      wardrobeShown = "";
+    });
+  }
+  findMyWorkerId();
+  const worker = myWorkerId === undefined ? undefined : view.workers.find((w) => w.id === myWorkerId);
+  if (!goodsList || !worker) return;
+  // a choice the frames now show is no longer pending
+  for (const [id, on] of [...wearPending]) if ((worker.wears ?? []).includes(id) === on) wearPending.delete(id);
+  const rows = wardrobeRows(goodsList, worker.bought ?? {}, worker.wears ?? [], wearPending);
+  const signature = JSON.stringify([rows, wardrobeNote]);
+  if (signature === wardrobeShown) return;
+  wardrobeShown = signature;
+  const heading = document.createElement("div");
+  heading.className = "swatches";
+  heading.textContent = "Wardrobe";
+  box.replaceChildren(heading);
+  if (rows.length === 0) {
+    const none = document.createElement("p");
+    none.textContent = NOTHING_OWNED;
+    box.append(none);
+  }
+  for (const row of rows) {
+    const label = document.createElement("label");
+    label.className = "swatches";
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = row.worn;
+    check.addEventListener("change", () => {
+      const on = check.checked;
+      wearPending.set(row.id, on);
+      wardrobeNote = "";
+      void setWorn((url, init) => fetch(url, init), row.id, on).then((result) => {
+        if (!result.ok) {
+          wearPending.delete(row.id);
+          wardrobeNote = `Not changed: ${result.reason}`;
+        }
+        wardrobeShown = "";
+        if (latestView) showWardrobe(latestView);
+      });
+    });
+    label.append(check, ` ${row.name}`);
+    box.append(label);
+  }
+  if (wardrobeNote) {
+    const note = document.createElement("p");
+    note.className = "reason";
+    note.textContent = wardrobeNote;
+    box.append(note);
+  }
 }
 
 // Draws one position of a recording into the page.
 function render(recording: ViewRecording, position: number, clock?: Clock, notice?: string): void {
   const v = tickView(recording, position);
-  applyHud(hudTexts(v, recording, position, clock, waitingBadge(), nameOfPlayer(knownPlayers)), notice);
+  latestView = v;
+  showWardrobe(v);
+  if (signedInNow) findMyWorkerId();
+  const plate = tokensPlate(v, myWorkerId, signedInNow);
+  tokensTitle = plate.title;
+  applyHud({ ...hudTexts(v, recording, position, clock, waitingBadge(), nameOfPlayer(knownPlayers)), tokens: plate.text }, notice);
   applyCards(v);
   el("tick").textContent = `tick ${v.tick}`;
   el("visitors").textContent = String(v.visitors);
@@ -905,9 +1026,13 @@ function startSceneLoop(): void {
       showBefanaHint(visit, mode === "plaza");
       marketOpenNow = view.market ? view.market.open : true;
       stepChain();
+      if (mode !== "stall") showShop(undefined, view);
+      showHintPanel(mode === "tent" && tent.fortune !== undefined, view);
       if (mode === "stall") {
         const inside = model.stalls.find((s) => s.slot === insideSlot);
         drawStallInterior(ctx, { slot: insideSlot, fraction: inside?.fraction ?? 1, boosted: inside?.boosted ?? false }, now / 1000, sprites, stallInside(insideSlot));
+        const stallNow = view.stalls[insideSlot];
+        showShop(stallNow ? { index: insideSlot, id: stallNow.id, stock: stallNow.stock } : undefined, view);
       } else if (mode === "tent") {
         drawTentInterior(ctx, tent, now / 1000, sprites, tentInsideReady() ? tentInside : undefined);
       } else {
@@ -1131,6 +1256,8 @@ async function showBriefs(signedIn: boolean): Promise<void> {
   box.hidden = state.kind === "off";
   el("brief-empty").hidden = state.kind !== "off";
   if (state.kind === "off") return;
+  // a brief the server holds (also one drawn on an earlier day, or after the intro was skipped) is one the fortune teller can read
+  if (state.mine !== "can-draw" && state.mine !== "signed-out") holdsBrief = true;
 
   const title = (text: string): HTMLElement => {
     const h = document.createElement("h2");
@@ -1142,7 +1269,7 @@ async function showBriefs(signedIn: boolean): Promise<void> {
     button.type = "button";
     button.textContent = "Draw my secret brief";
     button.addEventListener("click", () => {
-      button.disabled = true;
+      button.replaceWith(busyLine("Drawing your brief ..."));
       void drawMyBrief((url, init) => fetch(url, init)).then((brief) => {
         if (brief) briefTaken();
         return showBriefs(true);
@@ -1159,6 +1286,33 @@ async function showBriefs(signedIn: boolean): Promise<void> {
       list.append(dt, dd);
     }
     box.append(title("Your secret brief (only you can see this)"), list);
+    const hints = briefHints(state.mine);
+    if (hints.length > 0) {
+      const section = document.createElement("section");
+      section.id = "brief-hints";
+      const ol = document.createElement("ol");
+      for (const hint of hints) {
+        const li = document.createElement("li");
+        li.textContent = hint;
+        ol.append(li);
+      }
+      section.append(title("The fortune teller's hints"), ol);
+      box.append(section);
+    }
+    if (state.mine.kind === "pool" && state.mine.rerollsLeft > 0) {
+      const again = document.createElement("button");
+      again.type = "button";
+      again.textContent = `Draw another (${state.mine.rerollsLeft} left)`;
+      again.addEventListener("click", () => {
+        again.replaceWith(busyLine("Drawing another brief ..."));
+        void rerollMyBrief((url, init) => fetch(url, init)).then(() => showBriefs(true));
+      });
+      box.append(again);
+    } else if (state.mine.kind === "pool") {
+      const none = document.createElement("p");
+      none.textContent = "No more draws left: this brief is yours.";
+      box.append(none);
+    }
   }
   if (state.riddles.length > 0) {
     const list = document.createElement("ul");
@@ -1171,6 +1325,167 @@ async function showBriefs(signedIn: boolean): Promise<void> {
     }
     box.append(title("Closed stalls"), list);
   }
+}
+
+// The goods of the stall the viewer stepped into, with their prices and, for a signed-in viewer with an elf, Buy buttons. Rebuilt only when
+// what it shows changes (not every frame). Built with textContent only; the sim decides whether a purchase counts.
+let goodsList: Goods | undefined;
+let myWorkerId: string | undefined;
+let shopShown = "";
+let askedWorkerId = false;
+let askedGoods = false;
+// The signed-in viewer's own elf is found by the id the server gives with the preferences (asked once, when first needed).
+function findMyWorkerId(): void {
+  if (askedWorkerId || !signedInNow) return;
+  askedWorkerId = true;
+  void fetch("/api/preferences")
+    .then((r) => (r.ok ? r.json() : undefined))
+    .then((body: unknown) => {
+      const id = (body as { workerId?: unknown } | undefined)?.workerId;
+      if (typeof id === "string") myWorkerId = id;
+      else askedWorkerId = false;
+    })
+    .catch(() => {
+      askedWorkerId = false;
+    });
+}
+function showShop(inside: { index: number; id: string; stock: number } | undefined, view: TickView): void {
+  const box = el("shop");
+  if (inside && !askedGoods) {
+    askedGoods = true; // once; a failure leaves the panel out
+    void loadGoods((url, init) => fetch(url, init)).then((g) => {
+      goodsList = g;
+    });
+  }
+  if (inside) findMyWorkerId();
+  if (!inside || !goodsList) {
+    box.hidden = true;
+    shopShown = "";
+    return;
+  }
+  const worker = myWorkerId === undefined ? undefined : view.workers.find((w) => w.id === myWorkerId);
+  const me: ShopMe | undefined = worker ? { workerId: worker.id, coins: Math.floor(worker.coins), bought: worker.bought ?? {} } : undefined;
+  const rows = shopRows(goodsList, inside.index, inside.stock, signedInNow, me);
+  const signature = JSON.stringify([inside.id, rows, me?.coins, Math.floor(totalTokens(view))]);
+  box.hidden = rows.length === 0;
+  if (signature === shopShown) return;
+  shopShown = signature;
+  const heading = document.createElement("h3");
+  heading.textContent = "Goods";
+  box.replaceChildren(heading);
+  if (me) {
+    const coins = document.createElement("p");
+    coins.className = "coins";
+    coins.textContent = `Your coins: ${me.coins} (the Team Tokens at the top are everyone's together: ${Math.floor(totalTokens(view))})`;
+    box.append(coins);
+  }
+  for (const row of rows) {
+    const item = document.createElement("div");
+    item.className = "good";
+    const name = document.createElement("b");
+    name.textContent = `${row.name} \u00b7 ${row.price} ${row.price === 1 ? "coin" : "coins"}`;
+    const effect = document.createElement("span");
+    effect.textContent = row.effect;
+    item.append(name, effect);
+    if (row.button === "buy") {
+      const buy = document.createElement("button");
+      buy.type = "button";
+      buy.textContent = "Buy";
+      buy.addEventListener("click", () => {
+        buy.disabled = true;
+        void buyGood((url, init) => fetch(url, init), inside.id, row.id).then((result) => {
+          announce(result.ok ? boughtMessage(row.name) : refusedMessage(result.reason));
+          shopShown = ""; // the next frame shows the new coins
+        });
+      });
+      item.append(buy);
+    } else if (row.button !== "none") {
+      const why = document.createElement("div");
+      why.className = "reason";
+      why.textContent = row.button.disabled;
+      item.append(why);
+    }
+    box.append(item);
+  }
+}
+
+// The fortune teller's offer: after a click on the crystal ball a small panel asks for a hint (coins from the elf's frame, a busy sign while it
+// is written) and shows the player's hints. The text is private to the player: it is only drawn here and in the brief panel, never kept anywhere else.
+let myHints: MyHints | undefined;
+let askedHints = false;
+let hintBusy = false;
+let hintNote: string | undefined;
+let hintShown = "";
+function showHintPanel(show: boolean, view: TickView): void {
+  const box = el("hint-panel");
+  if (!show || !signedInNow) {
+    box.hidden = true;
+    hintShown = "";
+    return;
+  }
+  if (!askedHints) {
+    askedHints = true; // once; the server also delivers a hint that was paid for and not kept
+    void loadHints((url, init) => fetch(url, init)).then((h) => {
+      if (h) myHints = h;
+    });
+  }
+  findMyWorkerId();
+  const worker = myWorkerId === undefined ? undefined : view.workers.find((w) => w.id === myWorkerId);
+  const elf = worker ? { coins: Math.floor(worker.coins), hints: worker.hints ?? 0 } : undefined;
+  const offer = hintOffer(signedInNow, holdsBrief, elf, myHints?.price);
+  box.hidden = offer === undefined;
+  const signature = JSON.stringify([offer, hintBusy, hintNote, myHints?.hints, elf?.coins]);
+  if (signature === hintShown) return;
+  hintShown = signature;
+  const heading = document.createElement("h3");
+  heading.textContent = "The fortune teller";
+  box.replaceChildren(heading);
+  if (hintBusy) {
+    const line = document.createElement("p");
+    line.className = "busy-line";
+    line.append(busySign(), " She is gazing into the ball ...");
+    box.append(line);
+  } else if (offer) {
+    const ask = document.createElement("button");
+    ask.type = "button";
+    ask.textContent = offer.label;
+    if (offer.reason) {
+      ask.disabled = true;
+      const why = document.createElement("p");
+      why.className = "reason";
+      why.textContent = offer.reason;
+      box.append(ask, why);
+    } else {
+      ask.addEventListener("click", () => {
+        hintBusy = true;
+        hintNote = undefined;
+        void askForHint((url, init) => fetch(url, init)).then((result) => {
+          hintBusy = false;
+          if (result.ok) {
+            myHints = result;
+            void showBriefs(true); // the hint goes into the brief bag too
+          } else hintNote = refusedHint(result.reason);
+        });
+      });
+      box.append(ask);
+    }
+  }
+  if (hintNote) {
+    const note = document.createElement("p");
+    note.className = "reason";
+    note.textContent = hintNote;
+    box.append(note);
+  }
+  (myHints?.hints ?? []).forEach((hint, i) => {
+    const item = document.createElement("div");
+    item.className = "good";
+    const name = document.createElement("b");
+    name.textContent = `Hint ${i + 1}`;
+    const text = document.createElement("span");
+    text.textContent = hint;
+    item.append(name, text);
+    box.append(item);
+  });
 }
 
 // The tombola: drawn numbers and prizes for everyone, the own card and amendment for a
@@ -1297,6 +1612,7 @@ async function main(): Promise<void> {
   panels = setupPanels(
     (name) => {
       if (name === "gear") void showPreferences();
+      if (name === "brief") void showBriefs(signedInNow); // read again: always the stored brief, fresh from the server
       if (name === "guide") openGuide();
     },
     (name) => {

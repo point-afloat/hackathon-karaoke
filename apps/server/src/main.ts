@@ -1,9 +1,11 @@
 import { ConsoleMonitor } from "../../../packages/sim/src/monitoring/ConsoleMonitor";
 import { loadAuthConfig } from "./auth/config";
-import { createStitcher } from "./briefs/mistral";
-import { loadGenerator, type GeneratorData } from "./briefs/generator";
+import { secureRandom } from "./briefs/draw";
+import { loadBriefSettings } from "./briefs/briefSettings";
+import { writeFreshBriefs, writeHint, writeRiddle } from "./briefs/poolWriter";
+import { loadPool, type Pool, type PoolBrief } from "./briefs/pool";
+import { randomBytes } from "node:crypto";
 import { loadMistralConfig } from "./briefs/mistralConfig";
-import { withTemplateFallback } from "./briefs/riddleMaker";
 import { openAvatarStore } from "./avatars/store";
 import { openBriefStore } from "./briefs/store";
 import { openTombolaStore } from "./tombola/store";
@@ -30,12 +32,21 @@ if (!treeSettings.ok) {
 }
 
 // How many players the day waits for and how team activity opens stalls (MARKET_PLAYERS, MARKET_STALL_THRESHOLDS); a wrong value stops the start.
-// The data of the brief generator (briefs/generator.json); a broken file stops the start, named by field, not a day of odd briefs.
-let generator: GeneratorData;
+// The pool the briefs are drawn from (briefs/brief-pools.json, or the file named in BRIEF_POOLS_FILE); a broken file stops the start.
+let pool: Pool;
 try {
-  generator = loadGenerator();
+  pool = loadPool(process.env.BRIEF_POOLS_FILE?.trim() || undefined);
 } catch (error) {
-  console.error(`Cannot start: ${error instanceof Error ? error.message : "the brief generator file is broken"}`);
+  console.error(`Cannot start: ${error instanceof Error ? error.message : "the brief pool file is broken"}`);
+  process.exit(1);
+}
+// The seed of the day's draw: BRIEF_SEED when set (to repeat a draw), else new at every start. Logged, with the pool version.
+const briefSeed = process.env.BRIEF_SEED?.trim() || randomBytes(6).toString("hex");
+
+// FRESH_BRIEFS (default on) and BRIEF_REROLLS (default 3); a wrong value stops the start.
+const briefSettings = loadBriefSettings(process.env);
+if (!briefSettings.ok) {
+  console.error(`Cannot start: ${briefSettings.error}`);
   process.exit(1);
 }
 
@@ -61,7 +72,8 @@ const briefStore = authSettings.enabled ? openBriefStore(BRIEFS_DB) : undefined;
 
 // The text of a brief (and its riddle) comes from Mistral when it is configured, else from the template.
 const mistralSettings = loadMistralConfig(process.env);
-const stitcher = withTemplateFallback(mistralSettings.enabled ? createStitcher(mistralSettings.config, generator) : undefined, generator);
+const mistralConfig = mistralSettings.enabled ? mistralSettings.config : undefined;
+const liveFetch = (url: string, init?: RequestInit) => fetch(url, init);
 
 // The tombola: its own SQLite file; organizers (who may draw) are named by login.
 const TOMBOLA_DB = process.env.TOMBOLA_DB ?? "out/tombola.db";
@@ -89,14 +101,21 @@ const market = createMarketServer({
     ? {
         tombola: {
           store: tombolaStore,
-          ...(briefStore ? { briefs: briefStore } : {}),
           organizers,
-          amendment: makeAmendmentMaker({ ...(mistralSettings.enabled ? { mistral: mistralSettings.config } : {}) }),
+          amendment: makeAmendmentMaker({ twists: pool.tombolaTwists }),
         },
       }
     : {}),
   ...(avatarStore ? { avatars: { store: avatarStore } } : {}),
-  ...(briefStore ? { briefs: { store: briefStore, data: generator, stitch: stitcher } } : {}),
+  ...(briefStore ? { briefs: {
+          store: briefStore,
+          pool,
+          seed: briefSeed,
+          rerolls: briefSettings.settings.rerolls,
+          riddle: (brief: PoolBrief) => writeRiddle(mistralConfig, liveFetch, pool, brief),
+          hint: (brief: PoolBrief, userId: number, n: number, have: string[]) => writeHint(mistralConfig, liveFetch, pool, brief, userId, n, have),
+          ...(mistralConfig && briefSettings.settings.freshBriefs ? { fresh: () => writeFreshBriefs(mistralConfig, liveFetch, pool, secureRandom) } : {}),
+        } } : {}),
   ...(process.env.DAY_START ? { startAt: process.env.DAY_START } : {}),
   ...(process.env.MARKET_TOKEN ? { token: process.env.MARKET_TOKEN } : {}),
   recorders: QUIET ? [] : [new ConsoleMonitor()],
@@ -119,9 +138,9 @@ if (authSettings.enabled) {
     if (!authSettings.config.allowedLogins.includes(login)) console.log(`Warning: organizer ${login} is not in ALLOWED_GITHUB_USERS and cannot sign in.`);
   }
   if (mistralSettings.enabled) {
-    console.log(`Riddles are written by Mistral (model ${mistralSettings.config.model}), with the template as fallback.`);
+    console.log(`Riddles are written by Mistral (model ${mistralSettings.config.model}), with generic riddles as the fallback.`);
   } else {
-    console.log(`Riddles come from the template. Mistral is off. Missing: ${mistralSettings.missing.join(", ")}.`);
+    console.log(`Riddles are generic. Mistral is off. Missing: ${mistralSettings.missing.join(", ")}.`);
   }
 } else {
   console.log(`GitHub sign-in is off. Missing: ${authSettings.missing.join(", ")}.`);
@@ -129,7 +148,7 @@ if (authSettings.enabled) {
 {
   const m = marketSettings.settings;
   console.log(`Market: waits for ${m.players} players (${m.playersFrom === "default" ? "default" : `from ${m.playersFrom}`}), a stall opens at ${m.stallThresholds.join(", ")} commits and finished tasks.`);
-  console.log(`Briefs: generator data version ${generator.version} (${generator.services.length} services, ${generator.items.length} items, ${generator.verbs.length} verbs).`);
+  console.log(`Briefs: pool version ${pool.version}, seed ${briefSeed}, ${briefSettings.settings.rerolls} re-rolls each, fresh briefs ${briefSettings.settings.freshBriefs && mistralConfig ? "on" : "off"}.`);
   const t = treeSettings.settings;
   console.log(`Tree: ${t.start} to ${t.end}, one row every ${t.slotMinutes} min, ${t.players} players, time zone ${t.tz}.`);
 }

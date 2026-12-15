@@ -58,6 +58,10 @@ export function narrate(event: ViewEvent, nameOf?: NameOf): string | undefined {
         : undefined;
     case "stripes_found":
       return event.workerId ? `${nameOf?.(event.workerId) ?? "Someone"} found Waldo!` : "Someone found Waldo!";
+    case "hint_buy":
+      return `${event.workerId ? elfName(event.workerId, nameOf) : "Someone"} asked the fortune teller for a hint`;
+    case "item_buy":
+      return event.itemId ? `${elfName(event.workerId ?? "", nameOf)} bought ${event.itemId.replace(/_/g, " ")}` : undefined;
     case "befana_arrive":
       return "La Befana comes in through the gate: everyone gets a surprise!";
     case "market_open":
@@ -110,12 +114,26 @@ export function helpLines(before: ViewState, after: ViewState, nameOf?: NameOf):
 
 // The last `n` messages up to and including the position, oldest first. Scanning
 // back from the position keeps scrubbing stateless.
+// The choir, and the boosts it gives the stalls, are told only while it is there: a choir event that the sim ignored (one was already singing) tells nothing, and the line goes
+// when the choir has left, or the news would say "a choir comes in" for as long as nothing newer is said. A day recorded before the
+// state kept the choir cannot tell, so it keeps every line as it was.
+function choirStillHere(e: ViewEvent, eventState: ViewState, shownState: ViewState): boolean {
+  if (e.type === "stall_boost" && e.reason === "choir_nearby") {
+    // the boost a choir gives a stall belongs to the choir singing when it was given: told while that choir is still here
+    return shownState.choir !== undefined && (eventState.choir === undefined || shownState.choir.id === eventState.choir.id);
+  }
+  if (e.type !== "choir" || eventState.choir === undefined) return true;
+  return eventState.choir.id === e.id && shownState.choir?.id === e.id;
+}
+
 export function messagesUpTo(recording: ViewRecording, position: number, n: number, nameOf?: NameOf): string[] {
   const found: string[] = [];
-  for (let p = Math.min(position, recording.frames.length); p >= 1 && found.length < n; p--) {
+  const upTo = Math.min(position, recording.frames.length);
+  const shown = upTo >= 1 ? recording.frames[upTo - 1]!.state : recording.initialState;
+  for (let p = upTo; p >= 1 && found.length < n; p--) {
     const frame = recording.frames[p - 1]!;
     const before = p === 1 ? recording.initialState : recording.frames[p - 2]!.state;
-    const lines = [...frame.events.flatMap((e) => narrate(e, nameOf) ?? []), ...helpLines(before, frame.state, nameOf)];
+    const lines = [...frame.events.filter((e) => choirStillHere(e, frame.state, shown)).flatMap((e) => narrate(e, nameOf) ?? []), ...helpLines(before, frame.state, nameOf)];
     for (let i = lines.length - 1; i >= 0 && found.length < n; i--) found.push(lines[i]!);
   }
   return found.reverse();

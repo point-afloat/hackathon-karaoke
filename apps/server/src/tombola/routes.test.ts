@@ -2,9 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadAuthConfig } from "../auth/config";
 import type { FetchLike } from "../auth/github";
 import { SESSION_COOKIE, STATE_COOKIE } from "../auth/session";
-import { openBriefStore } from "../briefs/store";
 import { startTestMarket } from "../testHelpers";
-import { AMENDMENTS } from "./amendments";
+import { loadPool } from "../briefs/pool";
 import type { Card } from "./card";
 import { openTombolaStore, type TombolaStore } from "./store";
 
@@ -48,12 +47,11 @@ async function start(options: { organizers?: string[]; amendment?: () => Promise
     const index = left.indexOf(state.next);
     return index < 0 ? 0 : (index + 0.5) / left.length;
   };
-  const briefs = openBriefStore(":memory:");
   started = await startTestMarket({
     auth: { config, fetch: github, randomState: () => "st" },
-    tombola: { store, briefs, organizers: options.organizers ?? ["carol"], random, ...(options.amendment ? { amendment: options.amendment as never } : {}) },
+    tombola: { store, organizers: options.organizers ?? ["carol"], random, ...(options.amendment ? { amendment: options.amendment as never } : {}) },
   });
-  return { s: started, state, briefs };
+  return { s: started, state };
 }
 
 async function signIn(s: Started, login: string): Promise<string> {
@@ -155,35 +153,23 @@ describe("cards and prizes", () => {
     expect(view.prizes.map((p: any) => p.tier)).toEqual(["ambo", "terno", "quaterna"]);
   });
 
-  it("uses the brief of the winner for the amendment and falls back to the list for a player without one", async () => {
-    const seen: unknown[] = [];
-    const { s, state, briefs } = await start({ amendment: (async (brief: unknown) => { seen.push(brief); return "An amendment for you, dear winner."; }) as never });
-    briefs.save({ userId: 11, login: "alice", brief: { product: "P", audience: "A", twist: "T", articles: ["x", "y"] }, riddle: "r", drawnAt: 1 });
+  it("asks the maker for the amendment of the ambo winner without giving it any brief", async () => {
+    const calls: unknown[][] = [];
+    const { s, state } = await start({ amendment: ((...args: unknown[]) => { calls.push(args); return Promise.resolve("An amendment for you, dear winner."); }) as never });
     store!.saveCard({ userId: 11, login: "alice", card: ALICE });
     store!.saveCard({ userId: 22, login: "bob", card: BOB });
     const carol = await signIn(s, "carol");
     for (const n of [1, 2]) { state.next = n; await draw(s, carol); }
-    expect(seen).toEqual([{ product: "P", audience: "A", twist: "T", articles: ["x", "y"] }]);
+    expect(calls).toEqual([[]]);
   });
 
-  it("hands a brief of the new kind to the maker as stored", async () => {
-    const seen: unknown[] = [];
-    const { s, state, briefs } = await start({ amendment: (async (brief: unknown) => { seen.push(brief); return "An amendment for you, dear winner."; }) as never });
-    const brief = { kind: "problem" as const, service: "Uber", item: "mugs", verb: "rate", tech: "t", absurd: ["a", "b"] as [string, string], title: "T", problem: "One. Two.", question: "How might we x?", constraints: ["c1", "c2", "c3"] };
-    briefs.save({ userId: 11, login: "alice", brief, riddle: "r", drawnAt: 1 });
-    store!.saveCard({ userId: 11, login: "alice", card: ALICE });
-    const carol = await signIn(s, "carol");
-    for (const n of [1, 2]) { state.next = n; await draw(s, carol); }
-    expect(seen).toEqual([brief]);
-  });
-
-  it("uses a list entry when the default maker has no Mistral", async () => {
+  it("uses a twist of the pool file when the default maker is used", async () => {
     const { s, state } = await start();
     store!.saveCard({ userId: 11, login: "alice", card: ALICE });
     const carol = await signIn(s, "carol");
     for (const n of [1, 2]) { state.next = n; await draw(s, carol); }
     const alice = (await (await mine(s, await signIn(s, "alice"))).json()) as any;
-    expect(AMENDMENTS).toContain(alice.prizes[0].amendment);
+    expect(loadPool().tombolaTwists).toContain(alice.prizes[0].amendment);
   });
 });
 
