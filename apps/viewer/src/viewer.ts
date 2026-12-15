@@ -336,6 +336,7 @@ function paintSurprise(view: SurpriseView): void {
   button.textContent = view.button;
   button.addEventListener("click", () => {
     if (view.kind === "taken") {
+      void fetch("/api/brief/continue", { method: "POST" }).catch(() => {}); // she may leave once everyone has said so
       panels?.close();
       return;
     }

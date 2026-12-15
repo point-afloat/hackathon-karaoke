@@ -20,6 +20,8 @@ export type BriefOptions = {
   onTaken?: (userId: number) => void;
   // Whether a brief may be drawn again right now: only while La Befana hands the surprises out (always when not given).
   canReroll?: () => boolean;
+  // Told that this player pressed "Continue" in La Befana's panel (they have read their brief and are done with her): only who.
+  onContinued?: (userId: number) => void;
 };
 
 export type BriefRoutes = {
@@ -29,7 +31,7 @@ export type BriefRoutes = {
   handle(req: IncomingMessage, res: ServerResponse, pathname: string, method: string): Promise<void>;
 };
 
-const ROUTES = new Set(["GET /api/brief", "POST /api/brief", "POST /api/brief/reroll", "GET /api/riddles"]);
+const ROUTES = new Set(["GET /api/brief", "POST /api/brief", "POST /api/brief/reroll", "POST /api/brief/continue", "GET /api/riddles"]);
 
 export function createBriefRoutes(options: BriefOptions & { sessionOf: (req: IncomingMessage) => Session | undefined }): BriefRoutes {
   const { store, sessionOf } = options;
@@ -94,6 +96,13 @@ export function createBriefRoutes(options: BriefOptions & { sessionOf: (req: Inc
       }
 
       if (!sameOrigin(req)) return send(res, 403, { error: "forbidden origin" });
+
+      if (pathname === "/api/brief/continue") {
+        req.resume();
+        if (!store.get(session.id)) return send(res, 409, { error: "no brief drawn yet" });
+        options.onContinued?.(session.id);
+        return send(res, 200, { ok: true });
+      }
 
       if (pathname === "/api/brief/reroll") {
         if (!store.get(session.id)) return send(res, 404, { error: "no brief drawn yet" });

@@ -234,7 +234,15 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
 
   // who has asked La Befana for their surprise in this opening (a player with a brief from an earlier day still has to come to her)
   const tookSurprise = new Set<number>();
-  const briefRoutes = authRoutes && options.briefs ? createBriefRoutes({ ...options.briefs, sessionOf: authRoutes.sessionOf, onTaken: (id) => tookSurprise.add(id), canReroll: () => handingOut(run.state()) }) : undefined;
+  // who pressed "Continue" on it: she leaves when every ready player has, or after the fallback
+  const continued = new Set<number>();
+  const briefRoutes = authRoutes && options.briefs ? createBriefRoutes({ ...options.briefs, sessionOf: authRoutes.sessionOf, onTaken: (id) => {
+          tookSurprise.add(id);
+        },
+        onContinued: (id) => {
+          continued.add(id);
+          phases?.check();
+        }, canReroll: () => handingOut(run.state()) }) : undefined;
 
   // hints for the player's own brief, bought at the fortune teller (the coins are taken by the sim; the text stays here)
   const hintRoutes = authRoutes && options.briefs
@@ -296,7 +304,7 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
         needed: treeSettings.players,
         readyIds: () => readyRoutes.readyIds(),
         // with briefs off there is nothing to hand out
-        hasBrief: (id) => !options.briefs || tookSurprise.has(id),
+        hasBrief: (id) => !options.briefs || continued.has(id),
         hasElf: (id) => options.avatars?.store.get(id) !== undefined,
         state: () => run.state(),
         push: (input) => queue.push(input),

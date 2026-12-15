@@ -59,14 +59,14 @@ Once she hands out the surprises (30 ticks after she arrives, and not before she
 - **THEN** they see the hint too, and clicking her shows their brief again
 
 ### Requirement: The market opens when every ready player has come to La Befana
-The server SHALL open the market (the `open_market` input, once) when every player who pressed "ready" has asked her for their surprise in this opening (a `POST /api/brief`, whether or not they already had a brief) and she has been on the plaza at least `BEFANA_MIN_TICKS` (30), or `BRIEF_FALLBACK_TICKS` (50) after she arrived, whichever is first. A player who has not taken theirs by then draws it from the brief panel. The market SHALL then be open with every stall closed, and La Befana SHALL be sent away: her record gets an end tick 8 ticks later (her walk out) and she says goodbye and walks out.
+The server SHALL open the market (the `open_market` input, once) when every player who pressed "ready" has taken their surprise from her and pressed "Continue" in her panel (a `POST /api/brief`, whether or not they already had a brief, then a `POST /api/brief/continue`) and she has been on the plaza at least `BEFANA_MIN_TICKS` (30), or `BRIEF_FALLBACK_TICKS` (50) after she arrived, whichever is first. A player who has not taken theirs by then draws it from the brief panel. The market SHALL then be open with every stall closed, and La Befana SHALL be sent away: her record gets an end tick 8 ticks later (her walk out) and she says goodbye and walks out.
 
 #### Scenario: Everyone has come to her
 - **WHEN** the last player takes their surprise and she has been there for her minimum time
 - **THEN** a `market_open` event is recorded with no stall opened, visitors arrive, and she leaves within the leave time
 
 #### Scenario: Everyone is quick
-- **WHEN** every player has taken their surprise a few seconds after she arrived
+- **WHEN** every player has taken their surprise and pressed Continue, a few seconds after tick 30
 - **THEN** she stays and calls until her minimum time has passed
 
 #### Scenario: A slow player
