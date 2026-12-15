@@ -214,3 +214,49 @@ describe("narrate: purchases", () => {
     expect(narrate({ id: "e1", type: "item_buy", workerId: "w1" })).toBeUndefined();
   });
 });
+
+describe("messagesUpTo: the choir line", () => {
+  const W2 = "aaaa0000-0000-4000-8000-00000000000a";
+  const withChoir = (id: string | undefined): ViewState => ({ ...state, ...(id ? { choir: { id, startTick: 1, endTick: 9 } } : {}) });
+  const rec = (frames: ViewRecording["frames"]): ViewRecording => ({ schemaVersion: 1, seed: 1, initialState: state, frames });
+  const choirEvent = { id: "c1", type: "choir", delta: 4 };
+  const lines = (r: ViewRecording, position: number) => messagesUpTo(r, position, 2);
+
+  it("is shown while the choir sings and gone once it has left, however quiet it is", () => {
+    const r = rec([
+      { tick: 1, state: withChoir("c1"), events: [choirEvent] },
+      { tick: 2, state: withChoir("c1"), events: [] },
+      { tick: 3, state: withChoir(undefined), events: [] },
+      { tick: 4, state: withChoir(undefined), events: [] },
+    ]);
+    expect(lines(r, 2).join(" ")).toContain("choir");
+    expect(lines(r, 3)).toEqual([]);
+    expect(lines(r, 4)).toEqual([]);
+  });
+
+  it("tells nothing for a choir event the sim ignored because one was already singing", () => {
+    const r = rec([
+      { tick: 1, state: withChoir("c1"), events: [choirEvent] },
+      { tick: 2, state: withChoir("c1"), events: [{ id: "c2", type: "choir", delta: 4 }] },
+    ]);
+    expect(lines(r, 2)).toEqual(lines(r, 1));
+    expect(lines(r, 2).filter((l) => l.includes("choir"))).toHaveLength(1);
+  });
+
+  it("keeps the line in a day recorded before the state kept the choir, and other lines as they were", () => {
+    const r = rec([
+      { tick: 1, state: withChoir(undefined), events: [choirEvent] },
+      { tick: 2, state: withChoir(undefined), events: [{ id: "j", type: "worker_join", workerId: W2 }] },
+    ]);
+    expect(lines(r, 2).join(" ")).toContain("choir");
+  });
+
+  it("is a function of the position, so scrubbing back shows it again", () => {
+    const r = rec([
+      { tick: 1, state: withChoir("c1"), events: [choirEvent] },
+      { tick: 2, state: withChoir(undefined), events: [] },
+    ]);
+    expect(lines(r, 2)).toEqual([]);
+    expect(lines(r, 1).join(" ")).toContain("choir");
+  });
+});
