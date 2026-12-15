@@ -171,8 +171,10 @@ describe("drawing a brief again", () => {
     tick(30);
     await post("/api/brief", bob);
     tick(3);
-    expect((await state(alice)).market?.open).toBe(true); // everyone has theirs: she leaves
-    expect(await reroll(alice)).toBe(409);
+    expect((await state(alice)).market?.open).toBe(true); // everyone has theirs: she sets off
+    expect(await reroll(alice)).toBe(200); // she is still there for a few ticks
+    tick(10);
+    expect(await reroll(alice)).toBe(409); // and now she has gone
     expect(await left(alice)).toBe(0);
   });
 });

@@ -356,10 +356,13 @@ function paintSurprise(view: SurpriseView): void {
     again.textContent = `Draw another (${view.rerollsLeft} left)`;
     again.addEventListener("click", () => {
       paintSurprise(surpriseDrawing());
-      void rerollMyBrief((url, init) => fetch(url, init)).then((brief) => {
-        paintSurprise(brief ? surpriseTaken(brief) : surpriseFailed());
-        void showBriefs(true);
-      });
+      void rerollMyBrief((url, init) => fetch(url, init))
+        // a draw that was refused (she has left, none left) shows the brief the player still holds, as the server now reports it
+        .then((brief) => brief ?? drawMyBrief((url, init) => fetch(url, init)))
+        .then((brief) => {
+          paintSurprise(brief ? surpriseTaken(brief) : surpriseFailed());
+          void showBriefs(true);
+        });
     });
     box.append(again);
   }

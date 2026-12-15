@@ -230,7 +230,7 @@ export function createMarketServer(options: MarketServerOptions): MarketServer {
   // A brief can be drawn again only while La Befana hands the surprises out: from the moment she is on the plaza until she is sent away (the brief itself can be taken from tick BEFANA_MIN_TICKS).
   // A day with no opening to wait for (no sign-in wait, SKIP_INTRO) has no handout, so there the draw stays open.
   const handingOut = (s: SimState): boolean =>
-    s.befana !== undefined ? s.befana.endTick === undefined : s.market === undefined || (s.market.open && (s.market.openedTick ?? 0) === 0); // opened at tick 0: SKIP_INTRO
+    s.befana !== undefined || s.market === undefined || (s.market.open && (s.market.openedTick ?? 0) === 0); // opened at tick 0: SKIP_INTRO
 
   // who has asked La Befana for their surprise in this opening (a player with a brief from an earlier day still has to come to her)
   const tookSurprise = new Set<number>();
