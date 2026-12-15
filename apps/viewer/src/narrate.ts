@@ -114,10 +114,14 @@ export function helpLines(before: ViewState, after: ViewState, nameOf?: NameOf):
 
 // The last `n` messages up to and including the position, oldest first. Scanning
 // back from the position keeps scrubbing stateless.
-// The choir is told only while it is there: a choir event that the sim ignored (one was already singing) tells nothing, and the line goes
+// The choir, and the boosts it gives the stalls, are told only while it is there: a choir event that the sim ignored (one was already singing) tells nothing, and the line goes
 // when the choir has left, or the news would say "a choir comes in" for as long as nothing newer is said. A day recorded before the
 // state kept the choir cannot tell, so it keeps every line as it was.
 function choirStillHere(e: ViewEvent, eventState: ViewState, shownState: ViewState): boolean {
+  if (e.type === "stall_boost" && e.reason === "choir_nearby") {
+    // the boost a choir gives a stall belongs to the choir singing when it was given: told while that choir is still here
+    return shownState.choir !== undefined && (eventState.choir === undefined || shownState.choir.id === eventState.choir.id);
+  }
   if (e.type !== "choir" || eventState.choir === undefined) return true;
   return eventState.choir.id === e.id && shownState.choir?.id === e.id;
 }

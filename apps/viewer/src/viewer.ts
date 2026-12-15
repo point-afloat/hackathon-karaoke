@@ -1,7 +1,7 @@
 import { type Clock } from "./clock.js";
 import { KIND_LABELS, loadPreferences, move, savePreferences, toggleNever, type Draft } from "./preferences.js";
 import { cardsOf, nameOfPlayer, parsePlayers, type PlayerInfo } from "./cards.js";
-import { PANEL_TITLES, closedPanels, hudTexts, totalTokens, onKey, togglePanel, type HudTexts, type PanelName, type PanelState } from "./hud.js";
+import { PANEL_TITLES, closedPanels, hudTexts, tokensPlate, totalTokens, onKey, togglePanel, type HudTexts, type PanelName, type PanelState } from "./hud.js";
 import { actionFor, sendDebugAction, type Press } from "./debugPanel.js";
 import { STRIPES_INDEX, drawScene } from "./draw.js";
 import { drawTentInterior } from "./drawTentInterior.js";
@@ -141,6 +141,7 @@ function announce(line: string): void {
   }, SIGHTING_SECONDS * 1000);
 }
 let foundAnnounced: string | undefined; // the find that has been announced on this page
+let tokensTitle = "";
 function applyHud(texts: HudTexts, notice?: string): void {
   lastHud = { texts, notice };
   notice = notice ?? sighting;
@@ -148,6 +149,7 @@ function applyHud(texts: HudTexts, notice?: string): void {
   el("title-text").textContent = texts.title;
   el("badge").textContent = texts.badge;
   el("tokens-text").textContent = texts.tokens;
+  el("tokens").title = tokensTitle;
   const lines = notice ? [notice, ...texts.messages.slice(-1).filter((m) => m !== notice)] : texts.messages;
   el("ticker-lines").replaceChildren(
     ...lines.map((line) => {
@@ -779,7 +781,10 @@ function showCreator(): void {
 // Draws one position of a recording into the page.
 function render(recording: ViewRecording, position: number, clock?: Clock, notice?: string): void {
   const v = tickView(recording, position);
-  applyHud(hudTexts(v, recording, position, clock, waitingBadge(), nameOfPlayer(knownPlayers)), notice);
+  if (signedInNow) findMyWorkerId();
+  const plate = tokensPlate(v, myWorkerId, signedInNow);
+  tokensTitle = plate.title;
+  applyHud({ ...hudTexts(v, recording, position, clock, waitingBadge(), nameOfPlayer(knownPlayers)), tokens: plate.text }, notice);
   applyCards(v);
   el("tick").textContent = `tick ${v.tick}`;
   el("visitors").textContent = String(v.visitors);

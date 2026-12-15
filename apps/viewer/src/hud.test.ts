@@ -8,6 +8,8 @@ import {
   onKey,
   togglePanel,
   tokensText,
+  teamTokensText,
+  tokensPlate,
   totalTokens,
 } from "./hud";
 import type { ViewRecording } from "./recording";
@@ -34,16 +36,16 @@ function recording(coins: (number | undefined)[], events: any[][] = []): ViewRec
 describe("the tokens", () => {
   it("add up the coins of all workers", () => {
     expect(totalTokens(tickView(recording([10, 5]), 0))).toBe(15);
-    expect(tokensText(15)).toBe("15 Team Tokens");
+    expect(tokensText(15)).toBe("15 Tokens");
   });
 
   it("count a worker without coins, as older recordings have none, and no workers, as 0", () => {
     expect(totalTokens(tickView(recording([undefined, 3]), 0))).toBe(3);
-    expect(tokensText(totalTokens(tickView(recording([]), 0)))).toBe("0 Team Tokens");
+    expect(tokensText(totalTokens(tickView(recording([]), 0)))).toBe("0 Tokens");
   });
 
   it("show whole numbers", () => {
-    expect(tokensText(12.9)).toBe("12 Team Tokens");
+    expect(tokensText(12.9)).toBe("12 Tokens");
   });
 });
 
@@ -107,5 +109,20 @@ describe("the panels", () => {
 
   it("have a title each", () => {
     expect(Object.keys(PANEL_TITLES).sort()).toEqual(["brief", "creator", "gear", "guide", "intro", "surprise", "tombola"]);
+  });
+});
+
+describe("tokensPlate", () => {
+  const view = tickView(recording([10, 5]), 0);
+  const [a, b] = view.workers;
+  it("shows a signed-in player their own tokens, with the team's total in the title", () => {
+    expect(tokensPlate(view, a!.id, true)).toEqual({ text: "10 Tokens", title: "Your tokens. The whole team has 15." });
+    expect(tokensPlate(view, b!.id, true).text).toBe("5 Tokens");
+  });
+  it("shows the team's total, labelled, to a viewer who is not signed in, has no elf yet, or whose elf is not in the frame", () => {
+    expect(tokensPlate(view, a!.id, false)).toEqual({ text: "15 Team Tokens", title: "The whole team's tokens" });
+    expect(tokensPlate(view, undefined, true).text).toBe("15 Team Tokens");
+    expect(tokensPlate(view, "not-in-the-frame", true).text).toBe("15 Team Tokens");
+    expect(teamTokensText(15.9)).toBe("15 Team Tokens");
   });
 });

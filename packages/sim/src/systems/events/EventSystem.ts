@@ -9,6 +9,7 @@ import { STAMINA_MAX } from "../../types/taskKinds";
 import { TEST_STALL } from "../../types/testStall";
 import { EMPTY_TREE, MAX_ORNAMENTS } from "../../types/tree";
 import { REFILL_TICKS } from "../tasks/TaskProducers/StallTaskProducer";
+import { STARTING_COINS } from "../../goods/hints";
 
 export class EventSystem {
 
@@ -40,9 +41,9 @@ export class EventSystem {
           break;
 
         case "worker_join":
-          // a join for an id that is already in the market changes nothing
+          // a join for an id that is already in the market changes nothing; a new elf starts with its first coins
           if (!next.Workers.some((w) => w.id === event.workerId)) {
-            next = { ...next, Workers: [...next.Workers, { id: event.workerId }] };
+            next = { ...next, Workers: [...next.Workers, { id: event.workerId, coins: STARTING_COINS }] };
           }
           break;
 

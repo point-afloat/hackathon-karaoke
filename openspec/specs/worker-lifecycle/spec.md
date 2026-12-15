@@ -86,3 +86,14 @@ An elf SHALL be able to carry `hints`, the number of hints it has bought, with a
 #### Scenario: An older state
 - **WHEN** a state has elves without `hints`
 - **THEN** a tick advances it as before
+
+### Requirement: A new worker starts with coins
+When a worker joins the market, the sim SHALL give it 5 coins (`STARTING_COINS`), so that a new player can buy something at once. A join for a worker that is already in the market SHALL change nothing, and workers that joined earlier, or in a recording made before this rule, keep the coins they have.
+
+#### Scenario: A worker joins
+- **WHEN** a worker that is not in the market joins
+- **THEN** it is added with 5 coins
+
+#### Scenario: A worker joins again
+- **WHEN** a worker that is already in the market joins
+- **THEN** its coins are unchanged

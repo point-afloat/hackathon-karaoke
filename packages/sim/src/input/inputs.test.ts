@@ -89,7 +89,7 @@ describe("nextSimState with inputs", () => {
       Workers: [],
     };
     const { state: next } = nextSimState(state, [join(NEW_WORKER)]);
-    expect(next.Workers).toEqual([{ id: NEW_WORKER, stamina: 90 }]); // the refill cost 10
+    expect(next.Workers).toEqual([{ id: NEW_WORKER, coins: 5, stamina: 90 }]); // the refill cost 10; a new elf starts with 5 coins
     expect(next.SimTasks[0]!.assignee).toBe(NEW_WORKER);
   });
 

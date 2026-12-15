@@ -116,7 +116,7 @@ const github: FetchLike = async (url, init) => {
 };
 
 describe("through the market server", () => {
-  it("is signed-in only, refuses an elf that does not exist or has no coins, and serves the goods", async () => {
+  it("is signed-in only, refuses an elf that does not exist or has too few coins, and serves the goods", async () => {
     const started = await startTestMarket({ auth: { config: settings.config, fetch: github, randomState: () => "st" }, skipIntro: true });
     try {
       const url = started.url;
@@ -130,7 +130,9 @@ describe("through the market server", () => {
       expect(await (await buy()).json()).toEqual({ error: "no elf yet" });
       await fetch(`${url}/api/preferences`, { method: "POST", headers: { "content-type": "application/json", cookie }, body: JSON.stringify({ order: [], refused: [] }) });
       started.time.advance(1000);
-      const res = await buy();
+      expect((await buy()).status).toBe(200); // a new elf starts with 5 coins, the wine costs 4
+      started.time.advance(1000);
+      const res = await buy(); // 1 coin is left
       expect(res.status).toBe(409);
       expect(await res.json()).toEqual({ error: "not enough coins" });
     } finally {

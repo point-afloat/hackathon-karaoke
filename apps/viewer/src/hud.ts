@@ -8,7 +8,7 @@ export type HudTexts = {
   clock: string; // the date and time, or the tick when the run has no clock
   title: string;
   badge: string;
-  tokens: string; // "128 Team Tokens": the whole team's coins, not the viewer's own
+  tokens: string; // "128 Team Tokens": the whole team's coins (the page shows a signed-in player's own tokens instead, see tokensPlate)
   messages: string[]; // the latest messages, oldest first
 };
 
@@ -19,7 +19,17 @@ export const TICKER_LINES = 2;
 // The team's coins: the sum over the workers at this position, whole numbers.
 export const totalTokens = (view: TickView): number => view.workers.reduce((sum, w) => sum + w.coins, 0);
 
-export const tokensText = (tokens: number): string => `${Math.floor(tokens)} Team Tokens`;
+export const tokensText = (tokens: number): string => `${Math.floor(tokens)} Tokens`;
+export const teamTokensText = (tokens: number): string => `${Math.floor(tokens)} Team Tokens`;
+
+// The tokens plate: a signed-in player whose elf is in the frame sees their own tokens (the team's total is in its title); anyone else sees the
+// team's total, labelled as such.
+export function tokensPlate(view: TickView, ownId: string | undefined, signedIn: boolean): { text: string; title: string } {
+  const team = totalTokens(view);
+  const own = signedIn && ownId !== undefined ? view.workers.find((w) => w.id === ownId) : undefined;
+  if (own) return { text: tokensText(own.coins), title: `Your tokens. The whole team has ${Math.floor(team)}.` };
+  return { text: teamTokensText(team), title: "The whole team's tokens" };
+}
 
 export function hudTexts(
   view: TickView,
@@ -33,7 +43,7 @@ export function hudTexts(
     clock: clock ? formatClock(clock, view.tick) : `tick ${view.tick}`,
     title: TITLE,
     badge,
-    tokens: tokensText(totalTokens(view)),
+    tokens: teamTokensText(totalTokens(view)),
     messages: messagesUpTo(recording, position, TICKER_LINES, nameOf),
   };
 }

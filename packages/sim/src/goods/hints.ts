@@ -3,6 +3,7 @@ import type { SimState } from "../types/simstate";
 
 // A hint for a player's brief, bought from the fortune teller with the coins of their elf. The text is written and kept by the server
 // (it is private to the player); the sim only takes the coins and counts the hints.
+export const STARTING_COINS = 5; // what an elf has when it joins, so a new player can buy something at once
 export const HINT_PRICE = 4;
 export const HINT_MAX = 3;
 

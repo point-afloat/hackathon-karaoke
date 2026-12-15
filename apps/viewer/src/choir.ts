@@ -17,6 +17,9 @@ export const CHOIR_EXIT: Point = { x: GATE_ENTRY.x, y: GATE_ENTRY.y + 5 };
 export const CHOIR_STAGGER = 1.5; // seconds between one singer and the next, going in and going out
 export const CHOIR_LEAVE_SECONDS = 12; // the last seconds of the choir, when they walk out
 export const CHOIR_WALK_SPEED = 14;
+// The least time the singers are on stage: they need to walk in, stand and sing together a while, and walk out. A sim that ticks fast
+// ends its choir (a count of ticks) in fewer real seconds than that, and then no singer would ever reach its place.
+export const CHOIR_MIN_SECONDS = 45;
 const SWAP_SECONDS = 2; // how long a singer keeps one face before the other
 
 export type ChoirPose = "front_sing" | "front_smile" | "back" | "right_sing" | "right_smile" | "left_sing";
@@ -94,7 +97,7 @@ export class Choir {
     if (!choir || choir.id === this.id) return;
     this.id = choir.id;
     const elapsed = Math.max(0, tick - choir.startTick) * tickSeconds;
-    this.start(seconds - elapsed, (choir.endTick - choir.startTick) * tickSeconds);
+    this.start(seconds - elapsed, Math.max(CHOIR_MIN_SECONDS, (choir.endTick - choir.startTick) * tickSeconds));
   }
 
   get running(): boolean {

@@ -251,6 +251,23 @@ describe("messagesUpTo: the choir line", () => {
     expect(lines(r, 2).join(" ")).toContain("choir");
   });
 
+  it("tells the boost a choir gives a stall only while that choir is there", () => {
+    const boost = { id: "b1", type: "stall_boost", stallId: "s1", reason: "choir_nearby", factor: 1.3, durationTicks: 8 };
+    const r = rec([
+      { tick: 1, state: withChoir("c1"), events: [choirEvent, boost] },
+      { tick: 2, state: withChoir(undefined), events: [] },
+      { tick: 3, state: withChoir(undefined), events: [] },
+    ]);
+    expect(lines(r, 1).join(" ")).toContain("song carries");
+    expect(lines(r, 2)).toEqual([]);
+    expect(lines(r, 3)).toEqual([]);
+    // a boost with no choir in the state at all (an older day) is not told either; other boosts are not tied to a choir
+    const old = rec([{ tick: 1, state: withChoir(undefined), events: [boost] }]);
+    expect(lines(old, 1)).toEqual([]);
+    const other = rec([{ tick: 1, state: withChoir(undefined), events: [{ ...boost, reason: "cat_in_window" }] }, { tick: 2, state: withChoir(undefined), events: [] }]);
+    expect(lines(other, 2)).not.toEqual([]);
+  });
+
   it("is a function of the position, so scrubbing back shows it again", () => {
     const r = rec([
       { tick: 1, state: withChoir("c1"), events: [choirEvent] },
