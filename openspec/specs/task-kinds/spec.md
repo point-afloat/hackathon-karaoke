@@ -32,7 +32,7 @@ A task SHALL be one of `refill` (value 1), `polish_stall` (value 3) or `decorate
 - **THEN** there are still 10 decorations
 
 ### Requirement: Polish and decorate tasks arise slowly
-Each stall without an open polish task SHALL create one with a chance of 0.0005 per tick, and the market SHALL create a decorate task with a chance of 0.0008 per tick while none is open. The chances SHALL be drawn from the tick's rng.
+Each stall without an open polish task SHALL create one with a chance of 0.003 per tick, and the market SHALL create a decorate task with a chance of 0.004 per tick while none is open. The chances SHALL be drawn from the tick's rng. Together with the sales of the stalls (0.02 units per visitor per tick) they are tuned so that four elves get about one task a minute each at a tick a second.
 
 #### Scenario: At most one open
 - **WHEN** a decorate task is open
@@ -76,14 +76,14 @@ Petting cats SHALL NOT be a task: the sim SHALL make no task for it, give no coi
 - **THEN** it takes the refill task
 
 ### Requirement: Visitors can need a helping hand
-A task of kind `help_visitor` SHALL have value 2, effort 15 and a duration of 15 ticks, and carry a `problem` key from a fixed list of at least 12. Each tick, a help task SHALL be created with a chance of 0.00004 per visitor, while fewer than 3 help tasks are open, with a problem that no open help task has. A finished help task SHALL add 2 visitors, and pays its value in coins like any task.
+A task of kind `help_visitor` SHALL have value 2, effort 15 and a duration of 15 ticks, and carry a `problem` key from a fixed list of at least 12. Each tick, a help task SHALL be created with a chance of 0.0003 per visitor, while fewer than 4 help tasks are open, with a problem that no open help task has. A finished help task SHALL add 2 visitors, and pays its value in coins like any task.
 
 #### Scenario: More visitors, more problems
 - **WHEN** the chance is computed with 60 visitors and with 15 visitors
 - **THEN** it is four times as high with 60
 
-#### Scenario: At most three open
-- **WHEN** three help tasks are open
+#### Scenario: At most four open
+- **WHEN** four help tasks are open
 - **THEN** no further help task is created
 
 #### Scenario: No same problem twice at once

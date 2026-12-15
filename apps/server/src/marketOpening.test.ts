@@ -166,7 +166,7 @@ describe("a market that waits for its players", () => {
       expect((await stateOf()).Stalls).toHaveLength(0);
       started.time.advance(302_000);
       expect((await stateOf()).market).toMatchObject({ open: true, started: true });
-      expect((await stateOf()).Stalls).toHaveLength(1);
+      expect((await stateOf()).Stalls.length).toBeGreaterThanOrEqual(1); // the first is released; the elves' busy work may already have opened more
     } finally {
       await started?.market.close();
       started = undefined;

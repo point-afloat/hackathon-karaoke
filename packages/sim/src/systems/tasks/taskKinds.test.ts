@@ -153,7 +153,7 @@ describe("polish and decorate work arises slowly", () => {
     expect(new DecorateTaskProducer().produceTasks(ctx([], [task!], () => 0))).toEqual([]);
   });
 
-  it("is rare: a few an hour in a long run", () => {
+  it("is moderate: about a dozen polishes and a dozen decorations an hour for one stall", () => {
     const rng = createRng(5);
     let polish = 0;
     let decorate = 0;
@@ -162,8 +162,10 @@ describe("polish and decorate work arises slowly", () => {
       polish += new PolishTaskProducer().produceTasks(ctx(stalls, [], rng)).length;
       decorate += new DecorateTaskProducer().produceTasks(ctx(stalls, [], rng)).length;
     }
-    expect(polish).toBeLessThan(8);
-    expect(decorate).toBeLessThan(12);
+    expect(polish).toBeGreaterThan(4);
+    expect(polish).toBeLessThan(25);
+    expect(decorate).toBeGreaterThan(4);
+    expect(decorate).toBeLessThan(30);
   });
 });
 
@@ -229,12 +231,12 @@ describe("visitors can need a helping hand", () => {
       return hits;
     };
     expect(count(60) / count(15)).toBeCloseTo(4, 1);
-    expect(HELP_CHANCE_PER_VISITOR * 60).toBeCloseTo(0.0024, 6);
+    expect(HELP_CHANCE_PER_VISITOR * 60).toBeCloseTo(0.018, 6);
   });
 
-  it("has at most three open", () => {
-    expect(MAX_OPEN_HELP).toBe(3);
-    const open = [help(1, "lost_mitten"), help(2, "cold_hands"), help(3, "no_change")];
+  it("has at most four open", () => {
+    expect(MAX_OPEN_HELP).toBe(4);
+    const open = [help(1, "lost_mitten"), help(2, "cold_hands"), help(3, "no_change"), help(4, "lost_child_hat")];
     expect(new VisitorHelpTaskProducer().produceTasks(withVisitors(60, open, () => 0))).toEqual([]);
   });
 
@@ -247,12 +249,12 @@ describe("visitors can need a helping hand", () => {
     }
   });
 
-  it("is a few an hour in a long run with a normal crowd", () => {
+  it("is some every few minutes in a long run with a normal crowd", () => {
     const rng = createRng(21);
     let made = 0;
     for (let t = 0; t < 3600; t++) made += new VisitorHelpTaskProducer().produceTasks(withVisitors(40, [], rng)).length;
-    expect(made).toBeGreaterThan(1);
-    expect(made).toBeLessThan(15);
+    expect(made).toBeGreaterThan(10);
+    expect(made).toBeLessThan(80);
   });
 
   it("adds two visitors when a help task finishes, and not for another kind", () => {
