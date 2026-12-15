@@ -94,6 +94,7 @@ describe("a stall with a picture of its inside", () => {
     expect(STALL_PICTURES.has(2)).toBe(true); // the bakery
     expect(STALL_PICTURES.has(5)).toBe(true); // the cheese stall
     expect(STALL_PICTURES.has(4)).toBe(true); // stars & books
-    expect(STALL_PICTURES.has(1)).toBe(false);
+    expect(STALL_PICTURES.has(1)).toBe(true); // gifts & stars
+    expect(STALL_PICTURES.has(3)).toBe(false); // wood & toys still has the placeholder
   });
 });

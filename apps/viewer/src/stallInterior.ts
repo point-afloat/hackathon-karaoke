@@ -13,7 +13,7 @@ export const STALL_NAMES: readonly string[] = ["Mulled Wine", "Gifts & Stars", "
 export type StallInside = { slot: number; fraction: number; boosted: boolean };
 
 // The stalls whose inside is a picture (scene/stall_inside_<slot>.png, from assets/build_assets.py); the others get the placeholder.
-export const STALL_PICTURES: ReadonlySet<number> = new Set([0, 2, 4, 5]);
+export const STALL_PICTURES: ReadonlySet<number> = new Set([0, 1, 2, 4, 5]);
 
 // The stock of a stall with a picture: a slim upright bar on the left wall under the Back button, filling from the bottom; gold (brighter while the stall is boosted).
 export const STOCK_BAR = { x: 3, y: 44, w: 5, h: 80 } as const;
