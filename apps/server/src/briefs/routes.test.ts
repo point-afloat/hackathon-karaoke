@@ -42,6 +42,7 @@ async function start(options: Record<string, unknown> = {}, withBriefs = true) {
   store = openBriefStore(":memory:");
   started = await startTestMarket({
     auth: { config, fetch: fakeGitHub, randomState: () => "st" },
+    skipIntro: true, // no opening, so no handout: a draw is open
     ...(withBriefs ? { briefs: { store, seed: "test-day", now: () => 5000, ...options } } : {}),
   });
   return started;

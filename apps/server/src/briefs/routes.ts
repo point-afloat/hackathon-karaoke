@@ -18,6 +18,8 @@ export type BriefOptions = {
   now?: () => number;
   // Told that this player asked for their surprise (a POST), whether or not they already had a brief: only who, never what.
   onTaken?: (userId: number) => void;
+  // Whether a brief may be drawn again right now: only while La Befana hands the surprises out (always when not given).
+  canReroll?: () => boolean;
 };
 
 export type BriefRoutes = {
@@ -35,6 +37,7 @@ export function createBriefRoutes(options: BriefOptions & { sessionOf: (req: Inc
   const seed = options.seed ?? "seed";
   const maxRerolls = options.rerolls ?? 3;
   const now = options.now ?? Date.now;
+  const canReroll = options.canReroll ?? (() => true);
   const source = createPoolSource({ pool, store, ...(options.fresh ? { fetchFresh: options.fresh } : {}), now });
   const writeRiddle = options.riddle ?? (async (brief: PoolBrief) => genericRiddle(brief));
 
@@ -61,7 +64,7 @@ export function createBriefRoutes(options: BriefOptions & { sessionOf: (req: Inc
     riddle: stored.riddle,
     drawnAt: stored.drawnAt,
     ...(isPoolBrief(stored.brief) || isProblemBrief(stored.brief) ? { hostingRules: pool.hostingRules } : {}),
-    ...(isPoolBrief(stored.brief) ? { rerollsLeft: Math.max(0, maxRerolls - (stored.rerolls ?? 0)), hints: store.hintsOf(stored.userId, stored.brief.id) } : {}),
+    ...(isPoolBrief(stored.brief) ? { rerollsLeft: canReroll() ? Math.max(0, maxRerolls - (stored.rerolls ?? 0)) : 0, hints: store.hintsOf(stored.userId, stored.brief.id) } : {}),
   });
 
   const toPick = (pair: { brief: PoolBrief; constraint: string }): PoolPick => ({ kind: "pool", id: pair.brief.id, title: pair.brief.title, tagline: pair.brief.tagline, constraint: pair.constraint });
@@ -94,6 +97,7 @@ export function createBriefRoutes(options: BriefOptions & { sessionOf: (req: Inc
 
       if (pathname === "/api/brief/reroll") {
         if (!store.get(session.id)) return send(res, 404, { error: "no brief drawn yet" });
+        if (!canReroll()) return send(res, 409, { error: "La Befana is not handing out surprises now" });
         const current = await source.current();
         // from here on nothing waits: the check and the change happen in one step, so two re-rolls cannot both pass
         const stored = store.get(session.id)!;

@@ -154,3 +154,27 @@ describe("SKIP_INTRO", () => {
     expect(ready.open).toBe(true);
   });
 });
+
+describe("drawing a brief again", () => {
+  it("is possible only while La Befana hands the surprises out", async () => {
+    const { signIn, post, state, tick } = await start();
+    const alice = await signIn("alice");
+    const bob = await signIn("bob");
+    const reroll = async (c: string) => (await post("/api/brief/reroll", c)).status;
+    const left = async (c: string) => ((await (await fetch(`${started!.url}/api/brief`, { headers: { cookie: c } })).json()) as { rerollsLeft: number }).rerollsLeft;
+    await post("/api/ready", alice);
+    await post("/api/ready", bob);
+    tick(5);
+    await post("/api/brief", alice);
+    expect(await reroll(alice)).toBe(409); // she is still walking in and calling
+    expect(await left(alice)).toBe(0);
+    tick(30);
+    expect(await left(alice)).toBeGreaterThan(0);
+    expect(await reroll(alice)).toBe(200); // tick 30 has passed
+    await post("/api/brief", bob);
+    tick(3);
+    expect((await state(alice)).market?.open).toBe(true); // everyone has theirs: she leaves
+    expect(await reroll(alice)).toBe(409);
+    expect(await left(alice)).toBe(0);
+  });
+});

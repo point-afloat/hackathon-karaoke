@@ -75,3 +75,14 @@ The view of a brief that its owner receives SHALL also hold the hints bought for
 #### Scenario: Another player
 - **WHEN** a player asks for the brief view of another player
 - **THEN** they cannot get it, and no hint of the other player appears anywhere they can read
+
+### Requirement: A brief can be drawn again only while La Befana hands the surprises out
+`POST /api/brief/reroll` SHALL be accepted only while La Befana hands the surprises out, from `BEFANA_MIN_TICKS` (30) after she arrived until she is sent away (the market opens). At any other time it SHALL answer 409 and change nothing, and `GET /api/brief` and `POST /api/brief` SHALL report 0 re-rolls left, so the viewer offers no "Draw another". A day with no opening to wait for (SKIP_INTRO, or a server without sign-in wait) has no handout, and there the re-roll stays open.
+
+#### Scenario: Before and after the handout
+- **WHEN** a player asks to draw again while she is still walking in, or after the market has opened
+- **THEN** the answer is 409, the brief is unchanged and the re-rolls left are 0
+
+#### Scenario: During the handout
+- **WHEN** a player asks to draw again between tick 30 after her arrival and the opening of the market
+- **THEN** a new brief is drawn as before
