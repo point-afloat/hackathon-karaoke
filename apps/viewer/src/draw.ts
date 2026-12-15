@@ -500,9 +500,23 @@ export function drawWorn(ctx: Ctx, worker: Pick<SceneWorker, "wears" | "sluggish
         break;
       }
       case "green_hat": {
-        // a knitted hat over the elf's cap: a pale brim across the forehead under a band of brighter green
-        rect(ctx, PALETTE.hatGreen, cx + hs - 3, top + 1, 6, 1);
-        rect(ctx, PALETTE.cream, cx + hs - 3, top + 2, 6, 1);
+        // a knitted hat with a bobble, worn on top of the elf's own cap (which starts a little below the top of the picture): a tall
+        // stepped cone of green with a pale brim and a cream pom-pom, each row on a dark rim so it shows against the elf's green
+        const hx = cx + hs;
+        const base = top + 3; // the row of the brim, on the top of the head
+        const cone: [number, number, number][] = [
+          [base - 5, 0, 2], // tip: row, left from the middle, width
+          [base - 4, -1, 4],
+          [base - 3, -1, 4],
+          [base - 2, -2, 6],
+          [base - 1, -2, 6],
+        ];
+        for (const [row, left, w] of cone) rect(ctx, PALETTE.panel, hx + left - 1, row, w + 2, 1);
+        rect(ctx, PALETTE.panel, hx - 4, base, 8, 2); // the rim round the brim
+        rect(ctx, PALETTE.panel, hx - 1, base - 8, 4, 3); // the rim of the pom-pom
+        for (const [row, left, w] of cone) rect(ctx, PALETTE.hatGreen, hx + left, row, w, 1);
+        rect(ctx, PALETTE.cream, hx - 3, base, 6, 1); // the brim
+        rect(ctx, PALETTE.cream, hx, base - 7, 2, 2); // the pom-pom
         break;
       }
       case "candle_lantern": {
