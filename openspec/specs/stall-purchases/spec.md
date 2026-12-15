@@ -14,7 +14,7 @@ The goods SHALL be listed in a checked-in table of the sim with, for each item, 
 - **THEN** the check fails and names the item and the field
 
 ### Requirement: A stall offers one shelf
-Stall number `i` (its place in the list of stalls) SHALL offer the items of shelf `i` modulo the number of shelves. The market has six shelves, one for each of its six stalls in the order of their names in the viewer (Mulled Wine, Gifts & Stars, Bakery, Wood & Toys, Stars & Books, Cheese), so a stall sells what it looks like it sells: mulled wine only at the Mulled Wine stall and only almonds at the Bakery. The same stall SHALL offer the same goods all day.
+Stall number `i` (its place in the list of stalls) SHALL offer the items of shelf `i` modulo the number of shelves. The market has six shelves, one for each of its six stalls in the order of their names in the viewer (Mulled Wine, Gifts & Stars, Bakery, Wood & Toys, Stars & Books, Cheese), so a stall sells what it looks like it sells: mulled wine only at the Mulled Wine stall only almonds at the Bakery and cheese only at the Cheese stall. The same stall SHALL offer the same goods all day.
 
 #### Scenario: Shelves repeat
 - **WHEN** there are 6 shelves and 7 stalls

@@ -25,6 +25,7 @@ export const GOODS: Goods = {
   items: [
     { id: "mulled_wine", name: "Mulled wine", price: 4, kind: "boost", staminaNow: 40, sluggishTicks: 300, sluggishFactor: 0.5, limit: 3 },
     { id: "roasted_almonds", name: "Roasted almonds", price: 2, kind: "boost", staminaNow: 15, limit: 5 },
+    { id: "cheese", name: "Cheese", price: 3, kind: "boost", staminaNow: 30, limit: 4 },
     { id: "red_scarf", name: "Red scarf", price: 3, kind: "cosmetic" },
     { id: "green_hat", name: "Green hat", price: 3, kind: "cosmetic" },
     { id: "candle_lantern", name: "Candle lantern", price: 3, kind: "cosmetic" },
@@ -37,7 +38,7 @@ export const GOODS: Goods = {
     ["roasted_almonds"],
     ["candle_lantern", "green_hat"],
     ["red_scarf"],
-    ["roasted_almonds", "red_scarf"],
+    ["cheese"],
   ],
 };
 

@@ -36,6 +36,12 @@ describe("the catalogue", () => {
 });
 
 describe("which stall offers what", () => {
+  it("sells cheese at the Cheese stall (the last of the six) and nowhere else", () => {
+    GOODS.shelves.forEach((shelf, i) => expect(shelf.includes("cheese")).toBe(i === 5));
+    expect(shelfOf(5).map((g) => g.id)).toEqual(["cheese"]);
+    expect(GOODS.items.find((g) => g.id === "cheese")).toMatchObject({ kind: "boost", staminaNow: 30 });
+  });
+
   it("sells mulled wine only at the Mulled Wine stall (the first) and nothing but almonds at the Bakery (the third)", () => {
     GOODS.shelves.forEach((shelf, i) => expect(shelf.includes("mulled_wine")).toBe(i === 0));
     expect(shelfOf(2).map((g) => g.id)).toEqual(["roasted_almonds"]);
