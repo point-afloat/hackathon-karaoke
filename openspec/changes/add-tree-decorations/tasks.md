@@ -34,4 +34,4 @@
 
 ## 6. Check
 
-- [ ] 6.1 Sync the specs, run all packages and `openspec validate --specs`, then send a few `Commit` and `Stop` events to a test server and look at the tree in a screenshot, also after restarting with another `TREE_END` and `TREE_SLOT_MINUTES`. Verify: all green and the tree shows the bulbs in their stages, the ornaments, and the re-spaced bulbs after the restart.
+- [x] 6.1 Sync the specs, run all packages and `openspec validate --specs`, then send a few `Commit` and `Stop` events to a test server and look at the tree in a screenshot, also after restarting with another `TREE_END` and `TREE_SLOT_MINUTES`. Verify: all green and the tree shows the bulbs in their stages, the ornaments, and the re-spaced bulbs after the restart.
