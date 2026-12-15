@@ -5,13 +5,14 @@ import type { SimState } from "../../../../packages/sim/src/types/simstate";
 // closed), the players make their elves, the first stall opens. The sim does each step when it gets the input; this watcher decides when to
 // send it, once each, looking at the sim's state and at who is done. It lives in memory only: what it decided is in the recorded day.
 
-// How long a slow player can hold the others up, in ticks (about 5 minutes at one tick a second).
-export const BRIEF_FALLBACK_TICKS = 300;
+// How long, from her arrival, La Befana waits for the players to take their briefs: she starts handing them out at tick 30 and the market
+// opens at tick 50 at the latest (a player who has not taken theirs by then draws one from the brief panel). In ticks, about a second each.
+export const BRIEF_FALLBACK_TICKS = 50;
 export const ELF_FALLBACK_TICKS = 300;
 // And how long each step lasts at least, even when everyone is done at once (players with a brief and an elf from an earlier day): she
 // walks in and calls for a while, and the elves can be changed before the first stall opens.
-// (about 15 s walking in, 40 s of calls, then some time for everyone to click her)
-export const BEFANA_MIN_TICKS = 80;
+// (she walks in and calls for 30 ticks, then hands the surprises out)
+export const BEFANA_MIN_TICKS = 30;
 export const ELF_MIN_TICKS = 15;
 
 export type PhaseDeps = {

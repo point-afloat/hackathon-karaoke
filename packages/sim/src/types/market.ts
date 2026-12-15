@@ -41,4 +41,4 @@ export function stallsWanted(state: SimState, rules: MarketRules = DEFAULT_RULES
 // A visit that is called on its own (the test control) lasts this many ticks (about 15 s in, 60 s calling, 15 s out at one tick a second).
 // In the opening she stays until the market opens, and then leaves after BEFANA_LEAVE_TICKS.
 export const BEFANA_TICKS = 90;
-export const BEFANA_LEAVE_TICKS = 15;
+export const BEFANA_LEAVE_TICKS = 8; // her walk out of the picture

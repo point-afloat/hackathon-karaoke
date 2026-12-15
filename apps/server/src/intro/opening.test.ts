@@ -77,7 +77,7 @@ describe("the opening of a day", () => {
     expect(s.market?.open).toBe(false);
 
     await post("/api/brief", alice);
-    tick(80);
+    tick(40);
     expect((await state(alice)).market?.open).toBe(false); // bob has not come to her yet
     await post("/api/brief", bob);
     tick(2);
@@ -107,15 +107,15 @@ describe("the opening of a day", () => {
     const bob = await signIn("bob");
     await post("/api/ready", alice);
     await post("/api/ready", bob);
-    tick(30);
+    tick(5);
     let s = await state(alice);
     expect(s.befana).toBeDefined();
     expect(s.market?.open).toBe(false); // an old brief does not count: they have not come to her
     await post("/api/brief", alice);
     await post("/api/brief", bob);
+    tick(10);
+    expect((await state(alice)).market?.open).toBe(false); // she stays and calls for a while: the surprises come at tick 30
     tick(20);
-    expect((await state(alice)).market?.open).toBe(false); // she stays and calls for a while
-    tick(40);
     s = await state(alice);
     expect(s.market).toMatchObject({ open: true, started: false });
     expect(s.Stalls).toHaveLength(0);
@@ -134,9 +134,9 @@ describe("the opening of a day", () => {
     await post("/api/ready", alice);
     await post("/api/ready", bob);
     await post("/api/brief", alice);
-    tick(100);
+    tick(40);
     expect((await state(alice)).market?.open).toBe(false);
-    tick(250);
+    tick(15);
     expect((await state(alice)).market?.open).toBe(true);
   });
 });
