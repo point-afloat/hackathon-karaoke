@@ -42,7 +42,7 @@ SHEETS = {
 
 # the rows of the choir sheet, top to bottom (the side poses face right, except the last, which faces left)
 BEFANA_POSES = ("front", "back", "right", "left", "call")  # one row, left to right; the side poses face their own way
-STALL_INSIDE_FILES = {0: "mulled_wine_stall_inside4.png", 1: "Zauberhafter Geschenke- und Sternestand.png", 2: "baker3.png", 4: "magicshop_interior.png", 5: "cheeselady.png"}  # slot -> picture of the inside of that stall
+STALL_INSIDE_FILES = {0: "mulled_wine_stall_inside4.png", 1: "Zauberhafter Geschenke- und Sternenstand.png", 2: "baker3.png", 4: "magicshop_interior.png", 5: "cheeselady.png"}  # slot -> picture of the inside of that stall
 BEFANA_FILE = "Pixelart-Spritebogen der grimmigen Befana.png"
 CHOIR_POSES = ("front_sing", "front_smile", "back", "right_sing", "right_smile", "left_sing")
 
