@@ -136,3 +136,6 @@ export async function setWorn(fetchFn: FetchLike, itemId: string, on: boolean): 
 }
 
 export const NOTHING_OWNED = "You own nothing to wear yet: goods are bought at the stalls.";
+
+// The picture of a good, from assets/build_items.py. A good this viewer has no picture for (one of a newer game) is shown without it.
+export const itemIconUrl = (id: string): string => `/assets/ui/item_${encodeURIComponent(id)}.png`;

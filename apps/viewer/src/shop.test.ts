@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boughtMessage, buyGood, effectLine, loadGoods, parseGoods, refusedMessage, shelfOf, shopRows, setWorn, wardrobeRows, type Goods } from "./shop";
+import { boughtMessage, buyGood, itemIconUrl, effectLine, loadGoods, parseGoods, refusedMessage, shelfOf, shopRows, setWorn, wardrobeRows, type Goods } from "./shop";
 
 const GOODS: Goods = {
   items: [
@@ -116,5 +116,12 @@ describe("setWorn", () => {
     expect(await setWorn(reply(429, {}), "x", true)).toEqual({ ok: false, reason: "too many requests, wait a moment" });
     expect(await setWorn(reply(200, { nonsense: 1 }), "x", true)).toEqual({ ok: false, reason: "that did not work" });
     expect(await setWorn(async () => { throw new Error("offline"); }, "x", true)).toEqual({ ok: false, reason: "the market cannot be reached" });
+  });
+});
+
+describe("itemIconUrl", () => {
+  it("names the picture of a good, and escapes what is not a plain id", () => {
+    expect(itemIconUrl("red_scarf")).toBe("/assets/ui/item_red_scarf.png");
+    expect(itemIconUrl("../x")).not.toContain("../");
   });
 });

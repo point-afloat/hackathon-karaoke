@@ -16,7 +16,7 @@ import { PREVIEW_STEPS, previewTree, treeSettingsOf } from "./treeLights.js";
 import { CHOIR_AUDIENCE, CHOIR_STANDOFF, Crowd, Facings, HEIGHT, TENT, WIDTH, Walkers, stallAt, type Point } from "./layout.js";
 import { LiveFeed, type Snapshot } from "./live.js";
 import { askForHint, hintOffer, loadHints, refusedHint, type MyHints } from "./hints.js";
-import { NOTHING_OWNED, boughtMessage, buyGood, loadGoods, refusedMessage, setWorn, shopRows, wardrobeRows, type Goods, type Me as ShopMe } from "./shop.js";
+import { NOTHING_OWNED, boughtMessage, buyGood, itemIconUrl, loadGoods, refusedMessage, setWorn, shopRows, wardrobeRows, type Goods, type Me as ShopMe } from "./shop.js";
 import { briefHints, briefLines, drawMyBrief, loadBriefState, rerollMyBrief, type BriefState } from "./briefs.js";
 import { authView, loadAuthState, pageFor, signOut, type AuthState } from "./me.js";
 import { cardCells, drawNext, loadTombolaState, prizeLine } from "./tombola.js";
@@ -806,6 +806,16 @@ function showCreator(): void {
 
 // What the elf owns, as checkboxes: ticked while worn. Refreshed with every frame (the sim confirms a choice a tick later).
 let latestView: TickView | undefined;
+// The little picture of a good, for the shop rows and the wardrobe; gone when there is none for it.
+function itemIcon(id: string): HTMLImageElement {
+  const img = document.createElement("img");
+  img.className = "item-icon";
+  img.alt = "";
+  img.src = itemIconUrl(id);
+  img.addEventListener("error", () => img.remove());
+  return img;
+}
+
 let wardrobeShown = "";
 let askedWardrobeGoods = false;
 let wardrobeNote = "";
@@ -857,7 +867,7 @@ function showWardrobe(view: TickView): void {
         if (latestView) showWardrobe(latestView);
       });
     });
-    label.append(check, ` ${row.name}`);
+    label.append(check, itemIcon(row.id), ` ${row.name}`);
     box.append(label);
   }
   if (wardrobeNote) {
@@ -1383,7 +1393,7 @@ function showShop(inside: { index: number; id: string; stock: number } | undefin
     const item = document.createElement("div");
     item.className = "good";
     const name = document.createElement("b");
-    name.textContent = `${row.name} \u00b7 ${row.price} ${row.price === 1 ? "coin" : "coins"}`;
+    name.append(itemIcon(row.id), `${row.name} \u00b7 ${row.price} ${row.price === 1 ? "coin" : "coins"}`);
     const effect = document.createElement("span");
     effect.textContent = row.effect;
     item.append(name, effect);
