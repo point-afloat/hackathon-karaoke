@@ -132,6 +132,26 @@ export function drawBack(ctx: Ctx, sprites?: SpriteAtlas): void {
   ctx.fillText("< Back", r.x + 5, r.y + r.h / 2);
 }
 
+// The fortune on a panel between the Back button and the player cards of the HUD (the cards start at x 262 of the 320), so it never runs
+// under either; a long fortune is set a little smaller instead of wider.
+export const FORTUNE_PANEL = { x: 36, w: 222 } as const;
+function drawFortune(ctx: Ctx, fortune: string, y: number): void {
+  const { x, w } = FORTUNE_PANEL;
+  rect(ctx, PALETTE.panelBorder, x, y, w, 16);
+  rect(ctx, PALETTE.panel, x + 1, y + 1, w - 2, 14);
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  ctx.fillStyle = PALETTE.goldGlow;
+  let size = 7;
+  ctx.font = `${size}px monospace`;
+  // measureText is missing in a test stand-in: then the text is simply drawn at full size
+  while (size > 4 && typeof ctx.measureText === "function" && (ctx.measureText(fortune)?.width ?? 0) > w - 8) {
+    size -= 0.5;
+    ctx.font = `${size}px monospace`;
+  }
+  ctx.fillText(fortune, x + w / 2, y + 8.5);
+}
+
 // The inside as one picture, with the things you can touch drawn over it: lights down when the candles are out, a few
 // sparks while the hourglass runs, hearts for the cat, and the fortune on a panel just under the top bar of the HUD.
 function drawInsidePicture(ctx: Ctx, state: TentState, seconds: number, picture: CanvasImageSource, sprites?: SpriteAtlas): void {
@@ -149,15 +169,7 @@ function drawInsidePicture(ctx: Ctx, state: TentState, seconds: number, picture:
     }
   }
   drawHearts(ctx, state, seconds);
-  if (state.fortune) {
-    rect(ctx, PALETTE.panelBorder, 40, 21, 240, 16);
-    rect(ctx, PALETTE.panel, 41, 22, 238, 14);
-    ctx.font = "7px monospace";
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "center";
-    ctx.fillStyle = PALETTE.goldGlow;
-    ctx.fillText(state.fortune, WIDTH / 2, 29.5);
-  }
+  if (state.fortune) drawFortune(ctx, state.fortune, 21);
   drawBack(ctx, sprites);
 }
 
@@ -218,15 +230,7 @@ export function drawTentInterior(ctx: Ctx, state: TentState, seconds: number, sp
 
   drawHearts(ctx, state, seconds);
 
-  if (state.fortune) {
-    rect(ctx, PALETTE.panelBorder, 40, 40, 240, 16);
-    rect(ctx, PALETTE.panel, 41, 41, 238, 14);
-    ctx.font = "7px monospace";
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "center";
-    ctx.fillStyle = PALETTE.goldGlow;
-    ctx.fillText(state.fortune, WIDTH / 2, 48.5);
-  }
+  if (state.fortune) drawFortune(ctx, state.fortune, 40);
 
   drawBack(ctx, sprites);
 }
