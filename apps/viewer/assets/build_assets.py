@@ -225,6 +225,15 @@ def main():
     for name, b in zip(names, grid):
         sprites[f"prop_{name}"] = cut(img, mask, b, heights[name] * SCALE / (b[3] - b[1]))
 
+    # what an elf wears, cut from the sheet of goods (the same nine icons as ui/item_*.png): the hat, the scarf and the lantern, each at its own
+    # height in logical pixels; the stars are drawn in code (a point of light with spikes), as a telescope shows them
+    img = Image.open(os.path.join(SRC, "Winterliche Pixelart-Ikonen im 3x3-Raster.png")).convert("RGB")
+    mask, boxes = components(img, merge=20, min_area=900)
+    grid = [b for band in rows(boxes, gap=150) for b in band]
+    worn = {4: ("red_scarf", 6), 5: ("green_hat", 6), 6: ("candle_lantern", 6)}  # index on the sheet -> id, height
+    for index, (name, height) in worn.items():
+        sprites[f"worn_{name}"] = cut(img, mask, grid[index], height * SCALE / (grid[index][3] - grid[index][1]))
+
     # tree and decorations
     img = sheets["tree"]
     mask, boxes = components(img, merge=10, min_area=600)

@@ -375,7 +375,7 @@ export function drawWorkerSprite(ctx: Ctx, atlas: SpriteAtlas, worker: SceneWork
     rect(ctx, lit, place.x - 1, place.y - height - 6 + bob, 1, 5);
     rect(ctx, lit, place.x - 3, place.y - height - 4 + bob, 5, 1);
   }
-  drawWorn(ctx, worker, place.x, place.y + bob, height, seconds, facing < 0 ? -1 : 1);
+  drawWorn(ctx, worker, place.x, place.y + bob, height, seconds, facing < 0 ? -1 : 1, atlas);
   if (worker.status === "releasing") {
     rect(ctx, PALETTE.releasing, place.x - 4, place.y - height - 3, 8, 1); // halo: this one is leaving
     rect(ctx, PALETTE.releasing, place.x - 4, place.y - height - 2, 1, 1);
@@ -484,14 +484,22 @@ export function drawStar(ctx: Ctx, which: "sirius" | "polaris", x: number, y: nu
 
 // `side` is which way a sprite elf faces (1 right, -1 left): the art is lopsided (head and body left of the frame's middle when it faces left),
 // so the things worn are fitted to it. Without `side` (the plain figure) they are centred.
-export function drawWorn(ctx: Ctx, worker: Pick<SceneWorker, "wears" | "sluggish">, x: number, y: number, height: number, seconds: number, side?: 1 | -1): void {
+export function drawWorn(ctx: Ctx, worker: Pick<SceneWorker, "wears" | "sluggish">, x: number, y: number, height: number, seconds: number, side?: 1 | -1, atlas?: SpriteAtlas): void {
   const cx = Math.round(x);
   const top = Math.round(y - height);
   const s = side ?? 1;
   const hs = side === undefined ? 0 : 2 * s; // where the head and body are, from the middle (the art sits left of it when facing left)
+  // the hat, the scarf and the lantern are pictures from the sheet of goods when the atlas has them (worn_<id>), anchored where the code
+  // drawing below sits; without the atlas (the plain figure, a test) they are drawn from rectangles
+  const picture = (id: string, px: number, bottom: number): boolean => {
+    if (!atlas?.frames.has(`worn_${id}`)) return false;
+    (s < 0 && side !== undefined ? drawSpriteMirrored : drawSprite)(ctx, atlas, `worn_${id}`, px, bottom);
+    return true;
+  };
   for (const id of worker.wears ?? []) {
     switch (id) {
       case "red_scarf": {
+        if (picture(id, cx + hs, top + Math.round(height * 0.38) + 5)) break;
         // wound round the neck, just under the face, with one end hanging down in front
         const neck = top + Math.round(height * 0.38);
         rect(ctx, PALETTE.scarfRed, cx + hs - 3, neck, 6, 2);
@@ -500,6 +508,7 @@ export function drawWorn(ctx: Ctx, worker: Pick<SceneWorker, "wears" | "sluggish
         break;
       }
       case "green_hat": {
+        if (picture(id, cx + hs + 1, top + 3)) break;
         // a knitted hat with a bobble, worn on top of the elf's own cap (which starts a little below the top of the picture): a tall
         // stepped cone of green with a pale brim and a cream pom-pom, each row on a dark rim so it shows against the elf's green
         const hx = cx + hs;
@@ -520,6 +529,7 @@ export function drawWorn(ctx: Ctx, worker: Pick<SceneWorker, "wears" | "sluggish
         break;
       }
       case "candle_lantern": {
+        if (picture(id, side === undefined ? cx + 6 : s > 0 ? cx + 5 : cx - 4, top + Math.round(height * 0.55) + 5)) break;
         // hanging from the hand at the front: a handle, a brown frame and the candle's glow
         const hand = top + Math.round(height * 0.55);
         const lx = side === undefined ? cx + 4 : s > 0 ? cx + 3 : cx - 6;

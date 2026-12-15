@@ -967,3 +967,28 @@ describe("the stars an elf can wear", () => {
     expect(none.calls.filter((c) => c.op === "fillRect")).toEqual([]);
   });
 });
+
+describe("the goods an elf wears, from the sheet", () => {
+  const frame = { x: 0, y: 0, w: 30, h: 30, dw: 6, dh: 6 };
+  const atlas = (names: string[]) => ({ image: {} as CanvasImageSource, frames: new Map(names.map((n) => [n, frame])) }) as unknown as Parameters<typeof drawWorn>[7];
+
+  it("draws the hat, the scarf and the lantern as pictures when the atlas has them, and the stars always from code", () => {
+    const ctx = stubCtx();
+    drawWorn(ctx, { wears: ["green_hat", "red_scarf", "candle_lantern", "sirius"] }, 50, 80, 16, 1, 1, atlas(["worn_green_hat", "worn_red_scarf", "worn_candle_lantern"]));
+    expect(ctx.calls.filter((c) => c.op === "drawImage")).toHaveLength(3);
+    expect(ctx.calls.some((c) => c.op === "fillRect" && c.style === STAR_LOOKS.sirius.core)).toBe(true);
+  });
+
+  it("falls back to the rectangles for what the atlas does not have", () => {
+    const ctx = stubCtx();
+    drawWorn(ctx, { wears: ["green_hat"] }, 50, 80, 16, 1, 1, atlas([]));
+    expect(ctx.calls.filter((c) => c.op === "drawImage")).toHaveLength(0);
+    expect(ctx.calls.some((c) => c.op === "fillRect")).toBe(true);
+  });
+
+  it("mirrors a picture for an elf facing left", () => {
+    const ctx = stubCtx();
+    drawWorn(ctx, { wears: ["green_hat"] }, 50, 80, 16, 1, -1, atlas(["worn_green_hat"]));
+    expect(ctx.calls.some((c) => c.op === "scale")).toBe(true);
+  });
+});
