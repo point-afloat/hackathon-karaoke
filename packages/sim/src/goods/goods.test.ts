@@ -36,6 +36,14 @@ describe("the catalogue", () => {
 });
 
 describe("which stall offers what", () => {
+  it("sells Sirius at Gifts & Stars (the second) and Polaris at Stars & Books (the fifth), as cosmetics, and nowhere else", () => {
+    GOODS.shelves.forEach((shelf, i) => {
+      expect(shelf.includes("sirius")).toBe(i === 1);
+      expect(shelf.includes("polaris")).toBe(i === 4);
+    });
+    for (const id of ["sirius", "polaris"]) expect(GOODS.items.find((g) => g.id === id)).toMatchObject({ kind: "cosmetic", price: 5 });
+  });
+
   it("sells cheese at the Cheese stall (the last of the six) and nowhere else", () => {
     GOODS.shelves.forEach((shelf, i) => expect(shelf.includes("cheese")).toBe(i === 5));
     expect(shelfOf(5).map((g) => g.id)).toEqual(["cheese"]);
@@ -51,7 +59,7 @@ describe("which stall offers what", () => {
     expect(GOODS.shelves.length).toBe(6);
     expect(shelfOf(0).map((g) => g.id)).toEqual(["mulled_wine", "candle_lantern"]);
     expect(shelfOf(6).map((g) => g.id)).toEqual(shelfOf(0).map((g) => g.id));
-    expect(shelfOf(1).map((g) => g.id)).toEqual(["red_scarf", "green_hat"]);
+    expect(shelfOf(1).map((g) => g.id)).toEqual(["sirius", "green_hat"]);
   });
 });
 
