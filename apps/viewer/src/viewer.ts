@@ -17,7 +17,7 @@ import { CHOIR_AUDIENCE, CHOIR_STANDOFF, Crowd, Facings, HEIGHT, TENT, WIDTH, Wa
 import { LiveFeed, type Snapshot } from "./live.js";
 import { askForHint, hintOffer, loadHints, refusedHint, type MyHints } from "./hints.js";
 import { NOTHING_OWNED, boughtMessage, buyGood, loadGoods, refusedMessage, setWorn, shopRows, wardrobeRows, type Goods, type Me as ShopMe } from "./shop.js";
-import { briefLines, drawMyBrief, loadBriefState, rerollMyBrief, type BriefState } from "./briefs.js";
+import { briefHints, briefLines, drawMyBrief, loadBriefState, rerollMyBrief, type BriefState } from "./briefs.js";
 import { authView, loadAuthState, pageFor, signOut, type AuthState } from "./me.js";
 import { cardCells, drawNext, loadTombolaState, prizeLine } from "./tombola.js";
 import { loadAtlas, type SpriteAtlas } from "./sprites.js";
@@ -1264,6 +1264,19 @@ async function showBriefs(signedIn: boolean): Promise<void> {
       list.append(dt, dd);
     }
     box.append(title("Your secret brief (only you can see this)"), list);
+    const hints = briefHints(state.mine);
+    if (hints.length > 0) {
+      const section = document.createElement("section");
+      section.id = "brief-hints";
+      const ol = document.createElement("ol");
+      for (const hint of hints) {
+        const li = document.createElement("li");
+        li.textContent = hint;
+        ol.append(li);
+      }
+      section.append(title("The fortune teller's hints"), ol);
+      box.append(section);
+    }
     if (state.mine.kind === "pool" && state.mine.rerollsLeft > 0) {
       const again = document.createElement("button");
       again.type = "button";
@@ -1428,7 +1441,7 @@ function showHintPanel(show: boolean, view: TickView): void {
           hintBusy = false;
           if (result.ok) {
             myHints = result;
-            void showBriefs(true); // the hint is kept under the brief too
+            void showBriefs(true); // the hint goes into the brief bag too
           } else hintNote = refusedHint(result.reason);
         });
       });

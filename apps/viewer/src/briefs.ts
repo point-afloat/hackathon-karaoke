@@ -110,7 +110,6 @@ export function briefLines(brief: MyBrief): { label: string; value: string }[] {
       { label: "Your brief", value: brief.title },
       { label: "In short", value: brief.tagline },
       { label: "Constraint", value: brief.constraint },
-      ...brief.hints.map((hint, i) => ({ label: `Hint ${i + 1}`, value: hint })),
       ...brief.hostingRules.map((rule, i) => ({ label: `Hosting rule ${i + 1}`, value: rule })),
     ];
   }
@@ -130,3 +129,6 @@ export function briefLines(brief: MyBrief): { label: string; value: string }[] {
     ...brief.articles.map((article, i) => ({ label: `Article ${i + 1}`, value: article })),
   ];
 }
+
+// The hints the fortune teller gave for the brief the player holds, shown in their own section of the bag (none for a brief with no hints).
+export const briefHints = (brief: MyBrief): string[] => (brief.kind === "pool" ? brief.hints : []);

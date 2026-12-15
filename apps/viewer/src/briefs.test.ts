@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { briefLines, drawMyBrief, loadBriefState, parseMyBrief, parseRiddles, rerollMyBrief } from "./briefs";
+import { briefHints, briefLines, drawMyBrief, loadBriefState, parseMyBrief, parseRiddles, rerollMyBrief } from "./briefs";
 
 const reply = (status: number, body?: unknown) => async () => ({
   status,
@@ -180,8 +180,10 @@ describe("hints in the brief of the pool", () => {
     expect(parseMyBrief(POOL)).toMatchObject({ hints: [] });
     expect(parseMyBrief({ ...POOL, hints: "x" })).toMatchObject({ hints: [] });
   });
-  it("are listed under the brief, before the hosting rules", () => {
+  it("are kept out of the brief's own lines and given as a list of their own, for the fortune teller's section of the bag", () => {
     const labels = briefLines(parseMyBrief(withHints)!).map((l) => l.label);
-    expect(labels).toEqual(["Your brief", "In short", "Constraint", "Hint 1", "Hint 2", "Hosting rule 1", "Hosting rule 2"]);
+    expect(labels).toEqual(["Your brief", "In short", "Constraint", "Hosting rule 1", "Hosting rule 2"]);
+    expect(briefHints(parseMyBrief(withHints)!)).toEqual(["Start with the boring part.", "Name it after the cat."]);
+    expect(briefHints(parseMyBrief(POOL)!)).toEqual([]);
   });
 });
