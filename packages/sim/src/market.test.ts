@@ -19,10 +19,10 @@ const withActivity = (s: SimState, commits: number, tasksDone = 0): SimState => 
 });
 
 describe("a closed start", () => {
-  it("has no stall, the usual worker and a closed market", () => {
+  it("has no stall, no elf and a closed market", () => {
     const s = createClosedMarket(7);
     expect(s.Stalls).toEqual([]);
-    expect(s.Workers).toHaveLength(1);
+    expect(s.Workers).toEqual([]);
     expect(s.market).toEqual({ open: false, opened: 0, tasksDone: 0, started: false });
     expect(s.visitors).toBe(0);
   });

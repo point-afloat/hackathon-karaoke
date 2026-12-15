@@ -64,13 +64,13 @@ export function createInitialState(seed: number): SimState {
   };
 }
 
-// The start of a day that waits for its players: no stall, the same worker, and a market that is not open yet.
+// The start of a day that waits for its players: no stall, no elf (every elf is a player's), and a market that is not open yet.
 // An `open_market` input opens it (visitors come, every stall still closed); an `open_first_stall` input releases the first stall.
 export function createClosedMarket(seed: number): SimState {
   const state = createInitialState(seed);
   // an empty tree, so a viewer draws a bare tree (a missing tree means an old day, which shows the old time-driven baubles)
   // and no visitors until the market opens
-  return { ...state, Stalls: [], visitors: 0, market: { ...CLOSED_MARKET }, tree: { commits: {}, ornaments: [] } };
+  return { ...state, Stalls: [], Workers: [], visitors: 0, market: { ...CLOSED_MARKET }, tree: { commits: {}, ornaments: [] } };
 }
 
 // A day that skips the intro (a test or a rehearsal): the same bare start, but the market is already open and released, so the first

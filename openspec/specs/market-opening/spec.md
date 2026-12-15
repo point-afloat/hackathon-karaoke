@@ -7,7 +7,7 @@ How the market opens: it starts closed except the fortune teller's tent, waits u
 ## Requirements
 
 ### Requirement: A signed-in day starts closed
-When the server runs with sign-in on and starts a new day, the first state SHALL have no stall, the same worker as today, and a `market` record `{ open: false, opened: 0, tasksDone: 0 }`. The fortune teller's tent is part of the scene and SHALL be open from the start. A state without a `market` record (a day recorded before this change, or a start without sign-in) SHALL mean an open market. While the market is closed the sim SHALL report no service, so the visitors do not grow. With sign-in off the server, `main.ts` and the tests SHALL start as before.
+When the server runs with sign-in on and starts a new day, the first state SHALL have no stall, no elf (every elf belongs to a player who joins), and a `market` record `{ open: false, opened: 0, tasksDone: 0 }`. The fortune teller's tent is part of the scene and SHALL be open from the start. A state without a `market` record (a day recorded before this change, or a start without sign-in) SHALL mean an open market. While the market is closed the sim SHALL report no service, so the visitors do not grow. With sign-in off the server, `main.ts` and the tests SHALL start as before.
 
 #### Scenario: Closed start
 - **WHEN** the server starts a new day with sign-in on

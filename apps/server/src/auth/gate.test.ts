@@ -110,7 +110,7 @@ describe("a valid session brings the player's elf", () => {
     const s = await withSignIn();
     await fetch(`${s.url}/auth/callback?code=code-mallory&state=wrong`, { redirect: "manual", headers: { cookie: `${STATE_COOKIE}=st` } });
     s.time.advance(1000);
-    expect(ids(s)).toHaveLength(1); // only the starting worker
+    expect(ids(s)).toHaveLength(0); // nobody joined
   });
 });
 
@@ -119,7 +119,7 @@ describe("hook events with sign-in on", () => {
     const s = await withSignIn();
     expect((await hook(s, "alice")).status).toBe(202);
     s.time.advance(1000);
-    expect(ids(s)).toHaveLength(1); // only the starting worker
+    expect(ids(s)).toHaveLength(0); // nobody joined
     const cookie = await signIn(s, "bob");
     const body = (await (await fetch(`${s.url}/api/players`, { headers: { cookie } })).json()) as { players: { name: string }[] };
     expect(body.players.map((p) => p.name)).toEqual(["bob"]); // alice never signed in

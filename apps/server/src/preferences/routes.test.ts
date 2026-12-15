@@ -96,7 +96,7 @@ describe("POST /api/preferences", () => {
     const s = await start();
     expect((await post(s, { order: [], refused: [] })).status).toBe(401);
     s.time.advance(1000);
-    expect(s.market.run.state().Workers).toHaveLength(1); // only the starting worker
+    expect(s.market.run.state().Workers).toHaveLength(0); // nobody joined
   });
 
   it("queues a join and the preferences of the signed-in player's own character, answering 202", async () => {
