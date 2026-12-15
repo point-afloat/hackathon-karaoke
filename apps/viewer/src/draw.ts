@@ -222,6 +222,7 @@ const STALL_LOOKS = 4;
 // on the left and the cheese stall on the right. With no stall in the slot they are the plain straight closed stall.
 export const CHEESE_SLOT = 5;
 export const CHEESE_SPRITE = "stallx_5";
+export const TOYS_SLOT = 3; // Wood & Toys: its own stall sprite (stall_toys, mirrored on the right side like the other angled stalls)
 export const STARGAZER_SLOT = 4;
 export const STARGAZER_SPRITE = "stallx_6";
 // The owners wave now and then: they stand still most of the time, then raise a hand, wave, and lower it again, each owner at
@@ -283,6 +284,13 @@ export function drawStallSprite(ctx: Ctx, atlas: SpriteAtlas, slot: number, area
   if (fixed && atlas.frames.has(fixed)) {
     drawSprite(ctx, atlas, fixed, foot.x, foot.y);
     return;
+  }
+  if (stall && slot === TOYS_SLOT) {
+    const side = foot.x > WIDTH / 2 ? "_m" : "";
+    if (atlas.frames.has(`stall_toys${side}`)) {
+      drawSprite(ctx, atlas, `stall_toys${side}`, foot.x, foot.y);
+      return;
+    }
   }
   if (FRONT_SLOTS.has(slot)) {
     // the two at the back stand straight on; a different look from their neighbours

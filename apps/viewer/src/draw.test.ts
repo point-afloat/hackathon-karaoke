@@ -22,6 +22,8 @@ import {
   drawTree,
   drawWorker,
   drawStar,
+  drawStallSprite,
+  TOYS_SLOT,
   drawWorn,
   STAR_LOOKS,
   treeLightCount,
@@ -333,7 +335,7 @@ describe("drawScene with a sprite atlas", () => {
     ...Array.from({ length: 4 }, (_, c) => Array.from({ length: 5 }, (_, st) => `bulb_${c}_${st}`)).flat(),
     ...Array.from({ length: 39 }, (_, i) => `folk_${i}`),
     "folk_howl", "folk_sophie",
-    "deco_snowman", "deco_sled", "deco_snowcat", "stallx_5", "stallx_6",
+    "deco_snowman", "deco_sled", "deco_snowcat", "stallx_5", "stallx_6", "stall_toys", "stall_toys_m",
     "snow_small_0", "snow_small_1", "snow_small_2", "snow_small_3", "snow_small_4", "snow_small_5", "snow_small_6", "snow_small_7",
     "snow_mid_0", "snow_mid_1", "snow_mid_2", "snow_mid_3", "snow_mid_4", "snow_mid_5",
     "snow_big_0", "snow_big_1", "snow_big_2", "snow_big_3", "snow_big_4", "snow_big_5",
@@ -990,5 +992,20 @@ describe("the goods an elf wears, from the sheet", () => {
     const ctx = stubCtx();
     drawWorn(ctx, { wears: ["green_hat"] }, 50, 80, 16, 1, -1, atlas(["worn_green_hat"]));
     expect(ctx.calls.some((c) => c.op === "scale")).toBe(true);
+  });
+});
+
+describe("the toy stall", () => {
+  it("uses its own sprite for the Wood & Toys stall when it is open, mirrored on the right side, and the plain closed stall when it is not", () => {
+    const names = ["stall_toys", "stall_toys_m", "stall_open_3_m", "stall_closed_3_m"];
+    const frame = { x: 0, y: 0, w: 10, h: 10, dw: 10, dh: 10 };
+    const atlas = { image: {} as CanvasImageSource, scale: 3, frames: new Map(names.map((n, i) => [n, { ...frame, x: i }])) } as unknown as Parameters<typeof drawStallSprite>[1];
+    const used = (stall: SceneStall | undefined): string[] => {
+      const ctx = stubCtx();
+      drawStallSprite(ctx, atlas, TOYS_SLOT, { x: 238, y: 92, w: 44, h: 42 }, stall);
+      return ctx.calls.filter((c) => c.op === "drawImage").map((c) => names[c.args[1] as number]!);
+    };
+    expect(used(stallOf(0.5))).toEqual(["stall_toys_m"]); // slot 3 is on the right: mirrored, facing the tree
+    expect(used(undefined)).toEqual(["stall_closed_3_m"]);
   });
 });

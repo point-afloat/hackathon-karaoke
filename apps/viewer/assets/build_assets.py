@@ -159,6 +159,15 @@ def main():
         sprites[name] = cut(img, mask, b, f)
         sprites[name + "_m"] = ImageOps.mirror(sprites[name])
 
+    # the toy stall: the leftmost stall of the top row of its own sheet, at the same width as the others (stall_toys, and stall_toys_m for the
+    # right side of the square, where stalls face the tree); it is the Wood & Toys stall in the viewer
+    img = Image.open(os.path.join(SRC, "toystall.png")).convert("RGB")
+    mask, boxes = components(img)
+    grid = [b for band in rows(boxes) for b in band]
+    assert len(grid) == 8, f"expected 8 stalls on the toy stall sheet, found {len(grid)}"
+    sprites["stall_toys"] = cut(img, mask, grid[0], 44 * SCALE / float(grid[0][2] - grid[0][0]))
+    sprites["stall_toys_m"] = ImageOps.mirror(sprites["stall_toys"])
+
     # the straight stalls, for the two at the back of the square (they close the circle)
     img = sheets["stalls_front"]
     mask, boxes = components(img)
