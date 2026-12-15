@@ -50,9 +50,11 @@ describe("which stall offers what", () => {
     expect(GOODS.items.find((g) => g.id === "cheese")).toMatchObject({ kind: "boost", staminaNow: 30 });
   });
 
-  it("sells mulled wine only at the Mulled Wine stall (the first) and nothing but almonds at the Bakery (the third)", () => {
+  it("sells mulled wine only at the Mulled Wine stall (the first) and bûche de Noël and almonds at the Bakery (the third)", () => {
     GOODS.shelves.forEach((shelf, i) => expect(shelf.includes("mulled_wine")).toBe(i === 0));
-    expect(shelfOf(2).map((g) => g.id)).toEqual(["roasted_almonds"]);
+    expect(shelfOf(2).map((g) => g.id)).toEqual(["buche_de_noel", "roasted_almonds"]);
+    GOODS.shelves.forEach((shelf, i) => expect(shelf.includes("buche_de_noel")).toBe(i === 2));
+    expect(GOODS.items.find((g) => g.id === "buche_de_noel")).toMatchObject({ name: "Bûche de Noël", kind: "boost", price: 4 });
   });
 
   it("uses shelf i modulo the number of shelves, the same every time", () => {
