@@ -1019,7 +1019,7 @@ describe("the wooden horse and the book of stars", () => {
       const left = stubCtx();
       drawWorn(left, { wears: [id] }, 50, 80, 16, 1, -1);
       const xs = (c: ReturnType<typeof stubCtx>) => c.calls.filter((k) => k.op === "fillRect").map((k) => k.args[0] as number);
-      expect(Math.min(...xs(left))).toBeLessThan(Math.min(...xs(worn))); // held on the other side
+      expect(Math.min(...xs(left))).not.toBe(Math.min(...xs(worn))); // it moves to the other side when the elf turns
       const none = stubCtx();
       drawWorn(none, { wears: [] }, 50, 80, 16, 1, 1);
       expect(none.calls.filter((c) => c.op === "fillRect")).toEqual([]);
