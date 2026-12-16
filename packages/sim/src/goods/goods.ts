@@ -36,14 +36,16 @@ export const GOODS: Goods = {
   ],
   // Stall number i offers shelf i modulo the number of shelves. The six shelves follow the six stalls of the market in the order of their
   // names in the viewer (Mulled Wine, Gifts & Stars, Bakery, Wood & Toys, Stars & Books, Cheese), so a stall sells what it looks like it sells.
+  // every good is sold at exactly one stall, so what a stall sells is its own
   shelves: [
-    ["mulled_wine", "candle_lantern"],
-    ["sirius", "green_hat"],
-    ["buche_de_noel", "roasted_almonds"],
-    ["candle_lantern", "green_hat"],
-    ["polaris", "red_scarf"],
-    ["cheese"],
+    ["mulled_wine"], // Mulled Wine
+    ["sirius", "red_scarf"], // Gifts & Stars
+    ["buche_de_noel", "roasted_almonds"], // Bakery
+    ["candle_lantern", "green_hat"], // Wood & Toys
+    ["polaris"], // Stars & Books
+    ["cheese"], // Cheese
   ],
+
 };
 
 // The mistakes in a catalogue, each naming the item or shelf and the field; empty when it is fine.

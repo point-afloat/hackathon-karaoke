@@ -59,9 +59,9 @@ describe("which stall offers what", () => {
 
   it("uses shelf i modulo the number of shelves, the same every time", () => {
     expect(GOODS.shelves.length).toBe(6);
-    expect(shelfOf(0).map((g) => g.id)).toEqual(["mulled_wine", "candle_lantern"]);
+    expect(shelfOf(0).map((g) => g.id)).toEqual(["mulled_wine"]);
     expect(shelfOf(6).map((g) => g.id)).toEqual(shelfOf(0).map((g) => g.id));
-    expect(shelfOf(1).map((g) => g.id)).toEqual(["sirius", "green_hat"]);
+    expect(shelfOf(1).map((g) => g.id)).toEqual(["sirius", "red_scarf"]);
   });
 });
 
@@ -77,12 +77,12 @@ describe("whyNot", () => {
     expect(whyNot(state([{ id: A, coins: 3 }]), A, S0, "mulled_wine")).toBe("not enough coins");
     expect(whyNot(state([{ id: A }]), A, S0, "mulled_wine")).toBe("not enough coins"); // missing coins mean 0
     expect(whyNot(state([rich], [stall(S0, 0.5), stall(S1)]), A, S0, "mulled_wine")).toBe("sold out");
-    expect(whyNot(state([{ ...rich, bought: { candle_lantern: 1 } }]), A, S0, "candle_lantern")).toBe("already bought");
+    expect(whyNot(state([{ ...rich, bought: { red_scarf: 1 } }]), A, S1, "red_scarf")).toBe("already bought");
   });
 });
 
 describe("buying through the tick", () => {
-  const buy = (st: SimState, ...itemIds: string[]) => nextSimState(st, itemIds.map((itemId) => ({ type: "buy_item" as const, workerId: A, stallId: S0, itemId })));
+  const buy = (st: SimState, ...itemIds: string[]) => nextSimState(st, itemIds.map((itemId) => ({ type: "buy_item" as const, workerId: A, stallId: itemId === "mulled_wine" ? S0 : S1, itemId })));
   const elf = (st: SimState) => st.Workers.find((w) => w.id === A)!;
 
   it("makes one event for a valid purchase and none for an invalid one", () => {
@@ -109,18 +109,18 @@ describe("buying through the tick", () => {
   });
 
   it("puts a cosmetic on the elf and changes nothing else about its work", () => {
-    const { state: next } = buy(state([{ id: A, coins: 10 }]), "candle_lantern");
-    expect(elf(next)).toMatchObject({ coins: 7, wears: ["candle_lantern"] });
+    const { state: next } = buy(state([{ id: A, coins: 10 }]), "red_scarf");
+    expect(elf(next)).toMatchObject({ coins: 7, wears: ["red_scarf"] });
     expect(elf(next).sluggishUntilTick).toBeUndefined();
     expect(elf(next).stamina).toBeUndefined();
   });
 
   it("does not let two purchases of one tick spend the same coins, and keeps the limit", () => {
-    const { state: next } = buy(state([{ id: A, coins: 5 }]), "mulled_wine", "candle_lantern");
+    const { state: next } = buy(state([{ id: A, coins: 5 }]), "mulled_wine", "red_scarf");
     expect(elf(next).coins).toBe(1); // the wine (4); the scarf (3) no longer fits
     expect(elf(next).wears).toBeUndefined();
-    const twice = buy(state([{ id: A, coins: 10 }]), "candle_lantern", "candle_lantern").state;
-    expect(elf(twice)).toMatchObject({ coins: 7, wears: ["candle_lantern"] });
+    const twice = buy(state([{ id: A, coins: 10 }]), "red_scarf", "red_scarf").state;
+    expect(elf(twice)).toMatchObject({ coins: 7, wears: ["red_scarf"] });
   });
 
   it("never lets a running effect get shorter, and never makes coins or stock negative", () => {
@@ -170,15 +170,24 @@ describe("putting a cosmetic on and off", () => {
 
   it("is still worn after a purchase, and a purchase of a worn thing is refused as already bought", () => {
     const s = state([{ id: A, coins: 10 }]);
-    const bought = nextSimState(s, [{ type: "buy_item", workerId: A, stallId: S0, itemId: "candle_lantern" }]).state.Workers[0]!;
-    expect(bought.wears).toEqual(["candle_lantern"]);
-    expect(bought.bought).toEqual({ candle_lantern: 1 });
+    const bought = nextSimState(s, [{ type: "buy_item", workerId: A, stallId: S1, itemId: "red_scarf" }]).state.Workers[0]!;
+    expect(bought.wears).toEqual(["red_scarf"]);
+    expect(bought.bought).toEqual({ red_scarf: 1 });
   });
 
   it("buying and taking off in the same tick leaves it off", () => {
     const s = state([{ id: A, coins: 10 }]);
-    const w = nextSimState(s, [{ type: "buy_item", workerId: A, stallId: S0, itemId: "candle_lantern" }, { type: "set_worn", workerId: A, itemId: "candle_lantern", on: false }]).state.Workers[0]!;
-    expect(w.bought).toEqual({ candle_lantern: 1 });
-    expect(w.wears).toEqual(["candle_lantern"]); // the second input is judged against the state the tick began from, where nothing was bought yet
+    const w = nextSimState(s, [{ type: "buy_item", workerId: A, stallId: S1, itemId: "red_scarf" }, { type: "set_worn", workerId: A, itemId: "red_scarf", on: false }]).state.Workers[0]!;
+    expect(w.bought).toEqual({ red_scarf: 1 });
+    expect(w.wears).toEqual(["red_scarf"]); // the second input is judged against the state the tick began from, where nothing was bought yet
+  });
+});
+
+describe("every stall sells its own goods", () => {
+  it("sells each good at exactly one stall, so no two stalls share a good", () => {
+    const all = GOODS.shelves.flat();
+    expect(new Set(all).size).toBe(all.length);
+    expect([...all].sort()).toEqual(GOODS.items.map((g) => g.id).sort()); // and every good is sold somewhere
+    GOODS.shelves.forEach((shelf) => expect(shelf.length).toBeGreaterThan(0));
   });
 });
