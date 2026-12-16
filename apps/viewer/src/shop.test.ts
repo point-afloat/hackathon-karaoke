@@ -125,3 +125,9 @@ describe("itemIconUrl", () => {
     expect(itemIconUrl("../x")).not.toContain("../");
   });
 });
+
+describe("effectLine for a speed-up", () => {
+  it("says the elf works twice as fast, for how long", () => {
+    expect(effectLine({ id: "x", name: "X", price: 4, kind: "boost", staminaNow: 35, hasteTicks: 120 })).toBe("+35 stamina, twice as fast for 2 min");
+  });
+});

@@ -16,6 +16,7 @@ export type Good = {
       staminaNow: number; // stamina gained at once, never above the maximum
       sluggishTicks?: number; // the trade-off: how long the elf's tasks are slowed
       sluggishFactor?: number; // progress per tick while sluggish, above 0 and below 1
+      hasteTicks?: number; // the speed-up: how long the elf works twice as fast (the same effect as a treat)
     }
 );
 
@@ -25,11 +26,14 @@ export const GOODS: Goods = {
   items: [
     { id: "mulled_wine", name: "Mulled wine", price: 4, kind: "boost", staminaNow: 40, sluggishTicks: 300, sluggishFactor: 0.5, limit: 3 },
     { id: "roasted_almonds", name: "Roasted almonds", price: 2, kind: "boost", staminaNow: 15, limit: 5 },
-    { id: "buche_de_noel", name: "Bûche de Noël", price: 4, kind: "boost", staminaNow: 35, limit: 3 },
+    // a sugar rush: the elf works twice as fast for two minutes (at a tick a second)
+    { id: "buche_de_noel", name: "Bûche de Noël", price: 4, kind: "boost", staminaNow: 35, hasteTicks: 120, limit: 3 },
     { id: "cheese", name: "Cheese", price: 3, kind: "boost", staminaNow: 30, limit: 4 },
     { id: "red_scarf", name: "Red scarf", price: 3, kind: "cosmetic" },
     { id: "green_hat", name: "Green hat", price: 3, kind: "cosmetic" },
     { id: "candle_lantern", name: "Candle lantern", price: 3, kind: "cosmetic" },
+    { id: "wooden_horse", name: "Wooden horse", price: 4, kind: "cosmetic" }, // a toy rocking horse the elf carries
+    { id: "book_of_stars", name: "Book of stars", price: 4, kind: "cosmetic" }, // carried under the arm
     // two real stars, the brightest in the night sky and the one that shows the way north, sold at the two star stalls and worn as a little star over the head
     { id: "sirius", name: "Sirius, the Dog Star", price: 5, kind: "cosmetic" },
     { id: "polaris", name: "Polaris, the North Star", price: 5, kind: "cosmetic" },
@@ -41,8 +45,8 @@ export const GOODS: Goods = {
     ["mulled_wine"], // Mulled Wine
     ["sirius", "red_scarf"], // Gifts & Stars
     ["buche_de_noel", "roasted_almonds"], // Bakery
-    ["candle_lantern", "green_hat"], // Wood & Toys
-    ["polaris"], // Stars & Books
+    ["wooden_horse", "candle_lantern", "green_hat"], // Wood & Toys
+    ["polaris", "book_of_stars"], // Stars & Books
     ["cheese"], // Cheese
   ],
 
@@ -68,6 +72,7 @@ export function checkGoods(goods: Goods): string[] {
       continue;
     }
     if (!whole(item.staminaNow, 0, 100)) problems.push(`${at}: staminaNow must be a whole number from 0 to 100`);
+    if (item.hasteTicks !== undefined && !whole(item.hasteTicks, 1, 3600)) problems.push(`${at}: hasteTicks must be a whole number from 1 to 3600`);
     if ((item.sluggishTicks === undefined) !== (item.sluggishFactor === undefined)) problems.push(`${at}: sluggishTicks and sluggishFactor go together`);
     if (item.sluggishTicks !== undefined && !whole(item.sluggishTicks, 1, 3600)) problems.push(`${at}: sluggishTicks must be a whole number from 1 to 3600`);
     if (item.sluggishFactor !== undefined && !(typeof item.sluggishFactor === "number" && item.sluggishFactor > 0 && item.sluggishFactor < 1)) problems.push(`${at}: sluggishFactor must be above 0 and below 1`);

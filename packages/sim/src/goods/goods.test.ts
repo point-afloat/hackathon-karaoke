@@ -191,3 +191,28 @@ describe("every stall sells its own goods", () => {
     GOODS.shelves.forEach((shelf) => expect(shelf.length).toBeGreaterThan(0));
   });
 });
+
+describe("the speed-up of the bûche de Noël", () => {
+  const stallsWithBakery = [stall(S1), stall(S2), stall(S0)]; // S0 is stall 2: the Bakery
+  const task = (assignee: UUID): SimState["SimTasks"][number] => ({ id: "11110000-0000-4000-8000-000000000001" as UUID, type: "polish_stall", ticksToFinish: 20, assignee });
+  it("makes the elf work twice as fast for its time, and the elf's tasks then run at double speed", () => {
+    const st = state([{ id: A, coins: 10 }], stallsWithBakery);
+    const { state: next } = nextSimState(st, [{ type: "buy_item", workerId: A, stallId: S0, itemId: "buche_de_noel" }]);
+    const elf = next.Workers.find((w) => w.id === A)!;
+    expect((elf.treatUntilTick ?? 0) - next.tick).toBeGreaterThanOrEqual(118);
+    expect(elf.coins).toBe(6);
+    const fast = nextSimState({ ...next, SimTasks: [task(A)] }, []).state.SimTasks[0]!;
+    expect(fast.ticksToFinish).toBe(18); // two ticks of work in one
+  });
+  it("does not shorten a speed-up that is still running longer", () => {
+    const st = { ...state([{ id: A, coins: 10, treatUntilTick: 9999 }], stallsWithBakery) };
+    const { state: next } = nextSimState(st, [{ type: "buy_item", workerId: A, stallId: S0, itemId: "buche_de_noel" }]);
+    expect(next.Workers.find((w) => w.id === A)!.treatUntilTick).toBe(9999);
+  });
+  it("is the only good with a speed-up, and a wooden horse and a book of stars are cosmetics sold at their own stalls", () => {
+    expect(GOODS.items.filter((g) => g.kind === "boost" && g.hasteTicks !== undefined).map((g) => g.id)).toEqual(["buche_de_noel"]);
+    expect(shelfOf(3).map((g) => g.id)).toContain("wooden_horse");
+    expect(shelfOf(4).map((g) => g.id)).toContain("book_of_stars");
+    for (const id of ["wooden_horse", "book_of_stars"]) expect(GOODS.items.find((g) => g.id === id)?.kind).toBe("cosmetic");
+  });
+});

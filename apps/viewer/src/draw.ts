@@ -536,6 +536,28 @@ export function drawWorn(ctx: Ctx, worker: Pick<SceneWorker, "wears" | "sluggish
         rect(ctx, PALETTE.cream, hx, base - 7, 2, 2); // the pom-pom
         break;
       }
+      case "wooden_horse": {
+        // a toy rocking horse carried at the side: a wooden body on two curved rockers, a head with a mane and a tail
+        const hand = top + Math.round(height * 0.62);
+        const hx = side === undefined ? cx + 4 : s > 0 ? cx + 4 : cx - 8;
+        rect(ctx, PALETTE.lanternWood, hx + 1, hand, 5, 2); // body
+        rect(ctx, PALETTE.lanternWood, hx + 5, hand - 2, 2, 2); // neck and head
+        rect(ctx, PALETTE.gold, hx + 4, hand - 2, 1, 2); // mane
+        rect(ctx, PALETTE.lanternWood, hx, hand + 1, 1, 2); // tail
+        rect(ctx, PALETTE.cream, hx + 6, hand - 2, 1, 1); // eye side of the muzzle
+        rect(ctx, PALETTE.panel, hx, hand + 3, 7, 1); // the rocker
+        break;
+      }
+      case "book_of_stars": {
+        // a small book held at the other hip from the horse and lantern: a plum cover with a gold star and a cream page edge
+        const bx = side === undefined ? cx - 6 : s > 0 ? cx - 5 : cx + 2;
+        const by = top + Math.round(height * 0.55);
+        rect(ctx, PALETTE.panel, bx, by, 4, 5); // the rim
+        rect(ctx, PALETTE.scarfRed, bx + 1, by + 1, 2, 3); // the cover
+        rect(ctx, PALETTE.gold, bx + 1, by + 2, 1, 1); // the star
+        rect(ctx, PALETTE.cream, bx + 3, by + 1, 1, 3); // the pages
+        break;
+      }
       case "candle_lantern": {
         if (picture(id, side === undefined ? cx + 6 : s > 0 ? cx + 5 : cx - 4, top + Math.round(height * 0.55) + 5)) break;
         // hanging from the hand at the front: a handle, a brown frame and the candle's glow

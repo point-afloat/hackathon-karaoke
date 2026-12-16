@@ -206,7 +206,7 @@ export class EventSystem {
               if (w.id !== event.workerId) return w;
               const paid = { ...w, coins: (w.coins ?? 0) - good.price, bought: { ...w.bought, [good.id]: boughtCount(w.bought, good.id) + 1 } };
               if (good.kind === "cosmetic") return { ...paid, wears: [...(w.wears ?? []), good.id] };
-              const cheered = { ...paid, stamina: Math.min(STAMINA_MAX, (w.stamina ?? STAMINA_MAX) + good.staminaNow) };
+              const cheered = { ...paid, stamina: Math.min(STAMINA_MAX, (w.stamina ?? STAMINA_MAX) + good.staminaNow), ...(good.hasteTicks !== undefined ? { treatUntilTick: Math.max(w.treatUntilTick ?? 0, tick + good.hasteTicks) } : {}) };
               if (good.sluggishTicks === undefined || good.sluggishFactor === undefined) return cheered;
               // never shorter than an effect that is still running
               return { ...cheered, sluggishUntilTick: Math.max(w.sluggishUntilTick ?? 0, tick + good.sluggishTicks), sluggishFactor: good.sluggishFactor };

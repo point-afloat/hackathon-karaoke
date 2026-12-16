@@ -10,6 +10,7 @@ export type Good = {
   staminaNow?: number;
   sluggishTicks?: number;
   sluggishFactor?: number;
+  hasteTicks?: number;
 };
 export type Goods = { items: Good[]; shelves: string[][] };
 
@@ -28,6 +29,7 @@ function parseGood(raw: unknown): Good | undefined {
   const staminaNow = optional("staminaNow");
   const sluggishTicks = optional("sluggishTicks");
   const sluggishFactor = optional("sluggishFactor");
+  const hasteTicks = optional("hasteTicks");
   return {
     id: g["id"],
     name: g["name"],
@@ -38,6 +40,7 @@ function parseGood(raw: unknown): Good | undefined {
     ...(staminaNow !== undefined ? { staminaNow } : {}),
     ...(sluggishTicks !== undefined ? { sluggishTicks } : {}),
     ...(sluggishFactor !== undefined ? { sluggishFactor } : {}),
+    ...(hasteTicks !== undefined ? { hasteTicks } : {}),
   };
 }
 
@@ -72,6 +75,7 @@ export function effectLine(good: Good): string {
   if (good.kind === "cosmetic") return "Something to wear";
   const parts: string[] = [];
   if (good.staminaNow) parts.push(`+${good.staminaNow} stamina`);
+  if (good.hasteTicks !== undefined) parts.push(`twice as fast for ${Math.round(good.hasteTicks / 60)} min`);
   if (good.sluggishTicks !== undefined && good.sluggishFactor !== undefined) {
     parts.push(`but slow for ${Math.round(good.sluggishTicks / 60)} min (${Math.round(good.sluggishFactor * 100)}% speed)`);
   }

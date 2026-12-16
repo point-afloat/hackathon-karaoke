@@ -1009,3 +1009,20 @@ describe("the toy stall", () => {
     expect(used(undefined)).toEqual(["stall_closed_3_m"]);
   });
 });
+
+describe("the wooden horse and the book of stars", () => {
+  it("are drawn from rectangles on an elf, on the side it faces, and nothing is drawn for them without being worn", () => {
+    for (const id of ["wooden_horse", "book_of_stars"]) {
+      const worn = stubCtx();
+      drawWorn(worn, { wears: [id] }, 50, 80, 16, 1, 1);
+      expect(worn.calls.filter((c) => c.op === "fillRect").length).toBeGreaterThan(3);
+      const left = stubCtx();
+      drawWorn(left, { wears: [id] }, 50, 80, 16, 1, -1);
+      const xs = (c: ReturnType<typeof stubCtx>) => c.calls.filter((k) => k.op === "fillRect").map((k) => k.args[0] as number);
+      expect(Math.min(...xs(left))).toBeLessThan(Math.min(...xs(worn))); // held on the other side
+      const none = stubCtx();
+      drawWorn(none, { wears: [] }, 50, 80, 16, 1, 1);
+      expect(none.calls.filter((c) => c.op === "fillRect")).toEqual([]);
+    }
+  });
+});
