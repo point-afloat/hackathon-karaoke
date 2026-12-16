@@ -13,7 +13,7 @@ export const TASK_KINDS: Record<TaskKind, { value: number; ticks: number; effort
 // Stamina: workers have up to STAMINA_MAX; taking a task spends its effort, and a worker
 // without a task regains STAMINA_REGEN a tick (twice that with a treat).
 export const STAMINA_MAX = 100;
-export const STAMINA_REGEN = 0.5;
+export const STAMINA_REGEN = 1.5;
 
 // A refill brings a stall back by this many units; a stall asks for one task per chunk
 // it is missing, and for at most MAX_OPEN_REFILLS at a time.

@@ -46,15 +46,15 @@ A finished task SHALL add its value in coins to the worker that did it, kept on 
 - **THEN** that worker has 5 more coins
 
 ### Requirement: Tasks cost stamina and elves regenerate it
-Every worker SHALL have stamina from 0 to 100, 100 when missing. Each task kind SHALL have an effort: 10 for refill, 25 for polish_stall and 40 for decorate_square and 15 for help_visitor. A worker SHALL take a task only if its stamina is at least the task's effort, and taking it SHALL subtract the effort. A worker without a task SHALL regain 0.5 stamina per tick, twice as much while it has a treat, never above 100; a worker at work SHALL regain none.
+Every worker SHALL have stamina from 0 to 100, 100 when missing. Each task kind SHALL have an effort: 10 for refill, 25 for polish_stall and 40 for decorate_square and 15 for help_visitor. A worker SHALL take a task only if its stamina is at least the task's effort, and taking it SHALL subtract the effort. A worker without a task SHALL regain 1.5 stamina per tick, twice as much while it has a treat, never above 100; a worker at work SHALL regain none.
 
 #### Scenario: A hard task tires the worker
 - **WHEN** a worker with 100 stamina takes a decorate task
-- **THEN** it has 60 stamina, and after the task it needs 80 idle ticks to reach 100 again
+- **THEN** it has 60 stamina, and after the task it needs 27 idle ticks to reach 100 again
 
 #### Scenario: Too tired for a task
 - **WHEN** an idle worker has 20 stamina and only a polish task (effort 25) is open
-- **THEN** it does not take the task, and takes it after 10 more idle ticks
+- **THEN** it does not take the task, and takes it after 4 more idle ticks
 
 #### Scenario: Light work in between
 - **WHEN** a worker has 20 stamina and a refill and a polish task are open

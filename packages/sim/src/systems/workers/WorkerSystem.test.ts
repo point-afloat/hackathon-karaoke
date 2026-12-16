@@ -310,13 +310,13 @@ describe("WorkerSystem: stamina", () => {
     expect(result.find((t) => t.id === T1)!.assignee).toBeUndefined();
   });
 
-  it("an idle worker regains 0.5 a tick, up to 100, and a worker at work regains none", () => {
+  it("an idle worker regains 1.5 a tick, up to 100, and a worker at work regains none", () => {
     const [idle, atWork] = system.regenerate(
       [{ id: A, stamina: 50 }, { id: B, stamina: 50 }],
       [task(T1, { assignee: B })],
       1,
     );
-    expect(idle!.stamina).toBe(50.5);
+    expect(idle!.stamina).toBe(51.5);
     expect(atWork!.stamina).toBe(50);
     expect(system.regenerate([{ id: A, stamina: 99.8 }], [], 1)[0]!.stamina).toBe(100);
   });
@@ -328,12 +328,12 @@ describe("WorkerSystem: stamina", () => {
 
   it("a treat doubles the regeneration while it lasts", () => {
     const [treated] = system.regenerate([{ id: A, stamina: 50, treatUntilTick: 10 }], [], 5);
-    expect(treated!.stamina).toBe(51);
+    expect(treated!.stamina).toBe(53);
     const [over] = system.regenerate([{ id: A, stamina: 50, treatUntilTick: 5 }], [], 5);
-    expect(over!.stamina).toBe(50.5);
+    expect(over!.stamina).toBe(51.5);
   });
 
-  it("after a decorate task it takes 80 idle ticks to be back at 100", () => {
+  it("after a decorate task it takes 27 idle ticks to be back at 100", () => {
     let result = system.makeWork(ctx([{ id: A }], [decorate(T1)]));
     expect(result.workers[0]!.stamina).toBe(60);
     // the task finishes; then the worker rests
@@ -343,7 +343,7 @@ describe("WorkerSystem: stamina", () => {
       workers = system.regenerate(workers, [], 1);
       ticks++;
     }
-    expect(ticks).toBe(80);
+    expect(ticks).toBe(27);
     result = system.makeWork(ctx(workers, [decorate(T2)]));
     expect(result.tasks[0]!.assignee).toBe(A);
   });

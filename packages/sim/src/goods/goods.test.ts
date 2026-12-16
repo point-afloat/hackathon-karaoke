@@ -96,7 +96,7 @@ describe("buying through the tick", () => {
     expect(record.events.map((e) => e.type)).toContain("item_buy");
     expect(elf(next)).toMatchObject({ coins: 6, bought: { mulled_wine: 1 }, sluggishFactor: 0.5 });
     expect(elf(next).stamina).toBeGreaterThanOrEqual(90); // +40, and an idle elf regains a little in the same tick
-    expect(elf(next).stamina).toBeLessThan(91);
+    expect(elf(next).stamina).toBeLessThan(92);
     expect(elf(next).sluggishUntilTick).toBe(5 + 300); // the tick the buy was made in, plus 300
     expect(next.Stalls[0]!.stock).toBeCloseTo(7, 5);
   });
