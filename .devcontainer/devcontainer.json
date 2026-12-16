@@ -1,0 +1,16 @@
+{
+  "name": "hackathon-karaoke",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  // Linux: share the host network so localhost ports just work.
+  "runArgs": [
+    "--network=host",
+    "--name",
+    "hackathon-karaoke-dev"
+  ],
+  "postCreateCommand": "npm install -g pnpm",
+  // nvim-dev-container runs the container as this user, and mounts your nvim config in its home.
+  "containerUser": "node",
+  "remoteUser": "node"
+}

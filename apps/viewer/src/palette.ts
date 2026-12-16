@@ -1,0 +1,41 @@
+// Deep indigo and plum with warm gold and rose light, after the concept art.
+export const PALETTE = {
+  night: "#1a0f3a",
+  sky: "#241548",
+  plum: "#3d2362",
+  cobbleA: "#5b3b7c",
+  cobbleB: "#4e3270",
+  snow: "#efe6ff",
+  snowShade: "#c4b2ec",
+  gold: "#ffcf5a",
+  goldGlow: "#ffe9a8",
+  scarfRed: "#c8323c", // bought cosmetics: a scarf, a hat, a lantern
+  hatGreen: "#2f8f4e",
+  lanternWood: "#7a4a2a",
+  lantern: "#ffb347",
+  rose: "#ff6fa8",
+  wood: "#7b4a33",
+  woodDark: "#4e2e22",
+  stone: "#6a5a8a",
+  stoneDark: "#4a3e68",
+  roof: "#8d52bd",
+  roofStripe: "#e9d8ff",
+  green: "#2f7d4b",
+  greenDark: "#1f5a38",
+  window: "#ffc65c",
+  shutter: "#5a386e",
+  panel: "#2b1952",
+  panelBorder: "#f6aa7e",
+  cream: "#fff2d6",
+  alert: "#ff4d6d", // only used for the low-stock sign
+  releasing: "#8fe3ff", // only used for the releasing mark
+  elfGreen: "#3fae6a",
+  elfRed: "#d9485f",
+  treatGlow: "rgba(255, 233, 168, 0.45)", // behind an elf with a treat
+  badgeSilver: "#d7e2f5",
+  badgeGold: "#ffd34d",
+  shadow: "rgba(15, 8, 35, 0.35)",
+  coats: ["#c9564f", "#4f7fc9", "#d2a24a", "#7e5ac9", "#4fb0a0", "#c97aa5"],
+  hair: ["#2b1b14", "#6b4a2b", "#d9b36a", "#a33b2b", "#1b1b2b"],
+  goods: ["#f86fa6", "#f7c948", "#7fd7ff", "#b58cff", "#ff9a5a"],
+} as const;

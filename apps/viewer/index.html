@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Market run viewer</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 0; max-width: 100rem; background: #14092e; color: #fbe8d8; }
+    #signin { position: fixed; inset: 0; display: flex; justify-content: center; align-items: center; background: #14092e; }
+    #signin[hidden], #stage[hidden] { display: none; }
+    #signin .poster { position: relative; height: 100vh; max-width: 100vw; aspect-ratio: 800 / 1067; container-type: size; }
+    #signin img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    #signin-button { position: absolute; left: 50%; top: 76%; transform: translateX(-50%); padding: 1.6cqh 4cqw; font: 600 2.6cqh system-ui, sans-serif; color: #fbe8d8; background: #321a4f; border: .5cqh solid #f1a284; border-radius: 1cqh; text-decoration: none; white-space: nowrap; box-shadow: 0 0 2cqh #000a; }
+    #signin-button:hover, #signin-button:focus-visible { background: #7a2e5a; outline: none; }
+    #stage { position: relative; container-type: inline-size; width: 100%; aspect-ratio: 16 / 9; }
+    #scene { display: block; width: 100%; height: 100%; image-rendering: pixelated; background: #1a0f3a; }
+    /* The HUD: a layer over the scene, sized in cqw (1% of the scene's width) so it scales with it.
+       The frames are pixel-art pictures used as borders; without them the plain border shows. */
+    #hud { position: absolute; inset: 0; pointer-events: none; font-size: 1.5cqw; image-rendering: pixelated; }
+    #hud > * { pointer-events: auto; position: absolute; }
+    .plate { box-sizing: border-box; display: flex; align-items: center; gap: .8cqw; padding: 0 1.4cqw; background: #321a4f; color: #fbe8d8;
+      border: .45cqw solid #f1a284; border-image-slice: 24 fill; border-image-width: .9cqw; border-image-repeat: stretch; }
+    #clock { left: 1.9cqw; top: 1.1cqw; height: 4.4cqw; min-width: 17.5cqw; border-image-source: url(/assets/ui/clock_plate.png); }
+    #title { left: 50%; top: 1.1cqw; transform: translateX(-50%); height: 3.9cqw; min-width: 34cqw; justify-content: center; gap: 1.2cqw; border-image-source: url(/assets/ui/title_plate.png); color: #fbe8d8; letter-spacing: .1cqw; }
+    #title .laurel { position: absolute; top: -.6cqw; height: 4.9cqw; width: auto; }
+    #title .laurel.left { left: -4.4cqw; } #title .laurel.right { right: -4.4cqw; }
+    #badge { font-style: normal; font-size: 1.1cqw; padding: .1cqw .8cqw; border: .2cqw solid #f1a284; border-radius: .8cqw; background: #7a2e5a; }
+    #tokens { right: 1.9cqw; top: 1.1cqw; height: 3.6cqw; min-width: 13cqw; border-image-source: url(/assets/ui/clock_plate.png); }
+    #hud .icon { height: 2.6cqw; width: auto; image-rendering: pixelated; }
+    #befana-says { position: absolute; transform: translate(-50%, -100%); max-width: 24cqw; padding: .6cqw 1cqw; background: #fbe8d8; color: #2a1245; border: .25cqw solid #f1a284; border-radius: 1cqw; font-size: 1.15cqw; text-align: center; pointer-events: none; z-index: 2; }
+    #befana-says[hidden] { display: none; }
+    #befana-hint { position: absolute; transform: translate(-50%, 0); padding: .4cqw .9cqw; background: #2a1245; color: #fbe8d8; border: .2cqw solid #f1a284; border-radius: 1cqw; font-size: 1.05cqw; text-align: center; white-space: nowrap; pointer-events: none; z-index: 2; animation: befana-pulse 1.4s ease-in-out infinite; }
+    #befana-hint[hidden] { display: none; }
+    #shop { position: absolute; right: 1.5cqw; top: 8cqw; width: 26cqw; padding: .8cqw 1cqw; background: rgba(42, 18, 69, .94); color: #fbe8d8; border: .25cqw solid #f1a284; border-radius: 1cqw; font-size: 1.1cqw; z-index: 2; }
+    .item-icon { height: 2.4cqw; width: auto; vertical-align: middle; margin-right: .6cqw; image-rendering: pixelated; }
+    #hint-panel { position: absolute; right: 1.5cqw; bottom: 6cqw; width: 26cqw; padding: .8cqw 1cqw; background: rgb(42, 18, 69); color: #fbe8d8; border: .25cqw solid #f1a284; border-radius: 1cqw; font-size: 1.1cqw; z-index: 6; }
+    #hint-panel[hidden] { display: none; } #hint-panel h3 { margin: 0 0 .5cqw; font-size: 1.4cqw; color: #ffd166; } #hint-panel .reason { margin: .3cqw 0; color: #d9b8c8; }
+    #hint-panel .good { display: grid; gap: .2cqw; padding: .5cqw 0; border-top: .1cqw solid #4a2a70; } #hint-panel .good b { color: #ffd166; }
+    #hint-panel button { background: #f1a284; color: #2a1245; border: 0; border-radius: .6cqw; padding: .4cqw 1cqw; font: inherit; font-weight: 700; cursor: pointer; } #hint-panel button:disabled { background: #4a2a70; color: #d9b8c8; cursor: default; }
+    #shop[hidden] { display: none; } #shop h3 { margin: 0 0 .5cqw; font-size: 1.4cqw; color: #ffd166; } #shop .coins { margin: 0 0 .6cqw; color: #d9b8c8; }
+    #shop .good { display: grid; grid-template-columns: 1fr auto; gap: .2cqw .8cqw; padding: .5cqw 0; border-top: .1cqw solid #4a2a70; } #shop .good b { color: #ffd166; } #shop .good span { grid-column: 1; color: #d9b8c8; }
+    #shop button { grid-column: 2; grid-row: 1 / span 2; align-self: center; background: #f1a284; color: #2a1245; border: 0; border-radius: .6cqw; padding: .4cqw 1cqw; font: inherit; font-weight: 700; cursor: pointer; } #shop button:disabled { background: #4a2a70; color: #d9b8c8; cursor: default; }
+    #shop .reason { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #d9b8c8; text-align: right; max-width: 11cqw; }
+    .busy { display: inline-flex; gap: .5cqw; margin: .4cqw 0; } .busy span { width: 1cqw; height: 1cqw; border-radius: 50%; background: #ffd166; animation: busy-dot 1s ease-in-out infinite; } .busy span:nth-child(2) { animation-delay: .15s; } .busy span:nth-child(3) { animation-delay: .3s; } .busy-line { display: flex; align-items: center; gap: .6cqw; }
+    @keyframes busy-dot { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.1); } }
+    @keyframes befana-pulse { 50% { transform: translate(-50%, .3cqw); } }
+    #ticker { left: 12.8cqw; bottom: 1.6cqw; width: 59.7cqw; height: 5.8cqw; box-sizing: border-box; display: flex; align-items: center; padding: 0 2.4cqw; gap: 1.4cqw;
+      background: #321a4f; border: .45cqw solid #f1a284; border-image-source: url(/assets/ui/message_box.png); border-image-slice: 24 fill; border-image-width: .9cqw; border-image-repeat: stretch; }
+    #ticker-lines { line-height: 1.35; } #ticker-lines div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #buttons { right: 10.6cqw; bottom: 1.6cqw; display: flex; gap: .6cqw; }
+    #buttons button { width: 4.6cqw; height: 4.3cqw; padding: 0; border: 0; background: transparent; cursor: pointer; }
+    #buttons button img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+    #buttons button:hover img, #buttons button[aria-pressed="true"] img { filter: brightness(1.25); }
+    #buttons button:focus-visible { outline: .2cqw solid #ffd166; }
+    #cards { right: 1.9cqw; top: 6.2cqw; width: 16cqw; display: flex; flex-direction: column; gap: .5cqw; pointer-events: none; }
+    .card { box-sizing: border-box; display: flex; align-items: center; gap: .7cqw; padding: .4cqw .8cqw; background: #321a4f; border: .25cqw solid #f1a284; border-radius: .6cqw; font-size: 1.1cqw; }
+    .card img, .card .noavatar { width: 3cqw; height: 3cqw; border-radius: 50%; flex: none; background: #7a2e5a; image-rendering: auto; }
+    .card .who { min-width: 0; flex: 1; line-height: 1.25; } .card .who b, .card .who span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card .who span { color: #d9b8c8; font-size: .95cqw; }
+    .card .dot { width: .9cqw; height: .9cqw; border-radius: 50%; background: #5c5470; flex: none; } .card.active .dot { background: #5fd35f; }
+    #prefs { margin-bottom: 1cqw; } #prefs h3 { margin: 0 0 .5cqw; font-size: 1.4cqw; color: #ffd166; }
+    #prefs ol { list-style: none; padding: 0; margin: .5cqw 0; } #prefs li { display: flex; align-items: center; gap: .8cqw; margin: .3cqw 0; } #prefs li.never span { text-decoration: line-through; opacity: .6; }
+    #prefs li span { flex: 1; } #prefs .meta { color: #d9b8c8; }
+    #panel[hidden] { display: none; }
+    #intro h3 { margin: 0 0 .6cqw; font-size: 1.6cqw; color: #ffd166; } #intro p { margin: .4cqw 0 1cqw; line-height: 1.4; } #intro .dots { color: #d9b8c8; margin-bottom: .8cqw; }
+    #surprise h3 { margin: 0 0 .6cqw; font-size: 1.6cqw; color: #ffd166; } #surprise p { margin: .4cqw 0 1cqw; line-height: 1.4; } #surprise dt { color: #ffd166; margin-top: .6cqw; } #surprise dd { margin: 0; }
+    #surprise button, #intro button, #ready-box button { background: #f1a284; color: #2a1245; border: 0; border-radius: .6cqw; padding: .5cqw 1.5cqw; font: inherit; font-weight: 700; cursor: pointer; margin-right: .6cqw; } #intro button.ghost { background: #4a2a70; color: #fbe8d8; }
+    #guide ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 1cqw; }
+    #guide li { display: flex; gap: 1cqw; align-items: flex-start; } #guide .tick { width: 2.2cqw; height: 2.2cqw; border-radius: 50%; border: .2cqw solid #f1a284; flex: none; text-align: center; line-height: 2cqw; color: #2a1245; font-weight: 700; } #guide .tick.done { background: #5fd35f; border-color: #5fd35f; }
+    #guide h3 { margin: 0 0 .3cqw; font-size: 1.3cqw; color: #ffd166; } #guide p { margin: .3cqw 0; }
+    #guide pre { margin: .3cqw 0; padding: .6cqw .8cqw; background: #14092e; border-radius: .5cqw; white-space: pre-wrap; word-break: break-all; user-select: all; font-size: 1.05cqw; }
+    #guide a.button { display: inline-block; background: #f1a284; color: #2a1245; border-radius: .6cqw; padding: .4cqw 1.2cqw; font-weight: 700; text-decoration: none; margin: .3cqw .6cqw .3cqw 0; }
+    #guide details { margin-top: .6cqw; } #guide summary { cursor: pointer; color: #d9b8c8; }
+    #guide button { background: #f1a284; color: #2a1245; border: 0; border-radius: .6cqw; padding: .4cqw 1.2cqw; font: inherit; font-weight: 700; cursor: pointer; margin-right: .6cqw; }
+    #guide .hint { background: #4a2a70; border-left: .3cqw solid #ffd166; padding: .4cqw .8cqw; } #guide .muted { color: #d9b8c8; }
+    #creator { display: flex; gap: 2.4cqw; align-items: flex-start; }
+    #creator .preview { image-rendering: pixelated; background: #4a2a70; border: .25cqw solid #f1a284; border-radius: .8cqw; padding: .8cqw; min-width: 8cqw; }
+    #creator .choices { display: flex; flex-direction: column; gap: .8cqw; }
+    #creator .looks { display: flex; gap: .6cqw; } #creator .looks button { background: #4a2a70; border: .2cqw solid transparent; border-radius: .6cqw; padding: .3cqw; cursor: pointer; } #creator .looks canvas { image-rendering: pixelated; display: block; }
+    #creator input[type=text] { font: inherit; padding: .3cqw .6cqw; border-radius: .5cqw; border: .2cqw solid #f1a284; background: #14092e; color: inherit; width: 22cqw; }
+    #creator .swatches { display: flex; align-items: center; gap: .5cqw; } #creator .swatches span { width: 5cqw; }
+    #creator .swatches button { width: 2.2cqw; height: 2.2cqw; border-radius: 50%; border: .2cqw solid #14092e; cursor: pointer; padding: 0; }
+    #creator .choices > button { align-self: flex-start; background: #f1a284; color: #2a1245; border: 0; border-radius: .6cqw; padding: .6cqw 1.6cqw; font: inherit; font-weight: 700; cursor: pointer; } #creator .choices > button:disabled { opacity: .6; }
+    #creator button[aria-pressed="true"] { outline: .25cqw solid #ffd166; border-color: #ffd166; }
+    .card .head { width: 3cqw; height: 3cqw; border-radius: 50%; flex: none; background: #7a2e5a; image-rendering: pixelated; }
+    #account .head { width: 3cqw; height: 3cqw; border-radius: 50%; image-rendering: pixelated; background: #7a2e5a; } #account { margin: .5cqw 0 1cqw; display: flex; align-items: center; gap: .8cqw; } #account img { width: 3cqw; height: 3cqw; border-radius: 50%; }
+    #panel { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 58cqw; max-height: 42cqw; overflow: auto; box-sizing: border-box; padding: 1.6cqw 2.4cqw 2cqw;
+      background: #321a4f; border: .45cqw solid #f1a284; border-image-source: url(/assets/ui/message_box.png); border-image-slice: 24 fill; border-image-width: .9cqw; font-size: 1.25cqw; }
+    #panel header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .8cqw; }
+    #panel h2 { margin: 0; font-size: 1.7cqw; color: #ffd166; }
+    #panel-close { font-size: 1.6cqw; background: transparent; color: #fbe8d8; border: .2cqw solid #f1a284; border-radius: .6cqw; cursor: pointer; }
+    #panel a { color: #ffd166; } #panel button, #panel select { font: inherit; }
+    details > summary { cursor: pointer; font-weight: 600; margin: .5rem 0; }
+    #error { color: #b00020; font-weight: 600; }
+    #status { font-weight: 600; } #status.lost { color: #b00020; } #status.live { color: #1a7a1a; }
+    .controls { display: flex; gap: 1rem; align-items: center; margin: 1rem 0; }
+    #scrubber { flex: 1; }
+    .stall { display: flex; align-items: center; gap: .5rem; margin: .25rem 0; }
+    .bar { width: 16rem; height: 1rem; background: #4a2a70; border-radius: 3px; overflow: hidden; }
+    .fill { height: 100%; background: #3a8f3a; }
+    .columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 1rem; }
+    h2 { font-size: 1rem; margin: 0 0 .25rem; }
+    ul { margin: 0; padding-left: 1.1rem; }
+    .busy { color: #1a56b0; } .idle { color: #666; } .releasing { color: #b36b00; }
+    #debug { border: 2px dashed #f1a284; padding: .25rem .75rem; margin-bottom: 1rem; }
+    #debug .row { display: flex; gap: .5rem; align-items: center; margin: .4rem 0; flex-wrap: wrap; }
+    #briefs { padding: .25rem 0; margin-bottom: 1rem; }
+    #briefs dt { font-weight: 600; margin-top: .4rem; } #briefs dd { margin: 0 0 0 1rem; }
+    #tombola { padding: .25rem 0; margin-bottom: 1rem; }
+    #tombola .numbers span { display: inline-block; min-width: 1.8rem; text-align: center; margin: .1rem; padding: .1rem .2rem; border-radius: 3px; background: #4a2a70; }
+    #tombola .numbers span.latest { background: #ffd166; font-weight: 700; }
+    #tombola table { border-collapse: collapse; margin: .4rem 0; } #tombola td { border: 1px solid #f1a284; width: 2.2rem; height: 2rem; text-align: center; } #tombola td.marked { background: #ffd166; font-weight: 700; }
+    code { background: #4a2a70; padding: 0 .25rem; }
+    #page { padding: .5rem 1rem 1rem; }
+  </style>
+</head>
+<body>
+  <main id="signin" hidden>
+    <div class="poster">
+      <img src="/assets/ui/signin.png" alt="Hackathon Karaoke, 16.12.2026">
+      <a id="signin-button" href="/auth/login">Sign in with GitHub</a>
+    </div>
+  </main>
+  <div id="stage" hidden>
+    <canvas id="scene" width="1600" height="900"></canvas>
+    <div id="hud">
+      <div id="clock" class="plate"><img class="icon" src="/assets/ui/icon_snowflake.png" alt=""><span id="clock-text"></span></div>
+      <div id="title" class="plate">
+        <img class="laurel left" src="/assets/ui/laurel_left.png" alt=""><span id="title-text">LE SOUK-MERCATINO</span><em id="badge"></em><img class="laurel right" src="/assets/ui/laurel_right.png" alt="">
+      </div>
+      <div id="tokens" class="plate"><img class="icon" src="/assets/ui/icon_coin.png" alt=""><span id="tokens-text"></span></div>
+      <div id="cards" aria-label="Players"></div>
+      <div id="befana-says" hidden></div>
+      <div id="befana-hint" hidden></div>
+      <aside id="shop" aria-label="Goods of this stall" hidden></aside>
+      <aside id="hint-panel" aria-label="A hint from the fortune teller" hidden></aside>
+      <div id="ticker" aria-live="polite"><div id="ticker-lines"></div></div>
+      <div id="buttons">
+        <button type="button" data-panel="brief" aria-label="Your brief and the riddles" title="Your brief and the riddles" aria-pressed="false"><img src="/assets/ui/tile_briefcase.png" alt=""></button>
+        <button type="button" data-panel="tombola" aria-label="Tombola" aria-pressed="false"><img src="/assets/ui/tile_star.png" alt=""></button>
+        <button type="button" data-panel="gear" aria-label="Settings" aria-pressed="false"><img src="/assets/ui/tile_gear.png" alt=""></button>
+      </div>
+      <section id="panel" role="dialog" aria-labelledby="panel-title" hidden>
+        <header><h2 id="panel-title"></h2><button id="panel-close" type="button" aria-label="Close">x</button></header>
+        <div data-body="brief"><section id="briefs"></section><p id="brief-empty" hidden>Sign in to see your brief and the riddles of the closed stalls.</p></div>
+        <div data-body="tombola" hidden><section id="tombola"></section><p id="tombola-empty" hidden>The tombola is not open.</p></div>
+        <div data-body="creator" hidden><div id="creator"></div></div>
+        <div data-body="guide" hidden><div id="guide"></div></div>
+        <div data-body="intro" hidden><div id="intro"></div></div>
+        <div data-body="surprise" hidden><div id="surprise"></div></div>
+        <div data-body="gear" hidden>
+          <section id="ready-box" hidden></section>
+          <section id="prefs"></section>
+          <section id="account" hidden></section>
+          <p id="status" hidden></p>
+  <details id="debug" hidden>
+    <summary>Test controls (local test mode)</summary>
+    <div class="row">
+      <button id="dbg-add-worker" type="button">Add elf</button>
+      <select id="dbg-worker"></select>
+      <button id="dbg-remove-worker" type="button">Remove elf</button>
+    </div>
+    <div class="row">
+      <button id="dbg-visitors-up" type="button">+10 visitors</button>
+      <button id="dbg-visitors-down" type="button">-10 visitors</button>
+    </div>
+    <div class="row">
+      <button id="dbg-add-stall" type="button">Add stall</button>
+      <button id="dbg-add-low-stall" type="button">Add low stall</button>
+    </div>
+    <div class="row">
+      <select id="dbg-stall"></select>
+      <button id="dbg-create-task" type="button">Create refill task</button>
+    </div>
+    <div class="row">
+      <button id="dbg-boost" type="button">Boost chosen stall</button>
+      <button id="dbg-musician" type="button">Call musician</button>
+      <button id="dbg-weather" type="button">Cozy weather</button>
+      <button id="dbg-treat" type="button">Treat chosen elf</button>
+      <button id="dbg-choir" type="button">Choir</button>
+      <button id="dbg-open-market" type="button">Open the market</button>
+      <button id="dbg-first-stall" type="button">Open first stall</button>
+      <button id="dbg-befana" type="button">Befana</button>
+      <button id="dbg-stripes" type="button">Find him</button>
+      <button id="dbg-tree" type="button">Tree (preview, only here)</button>
+    </div>
+    <p id="dbg-answer" aria-live="polite"></p>
+  </details>
+          <details open>
+          <summary>Dashboard</summary>
+  <div id="view" hidden>
+    <div class="controls">
+      <button id="play" type="button">Play</button>
+      <button id="follow" type="button" hidden>Follow live</button>
+      <input id="scrubber" type="range" min="0" value="0" step="1">
+      <strong id="tick">tick 0</strong>
+    </div>
+    <p>Visitors: <strong id="visitors"></strong></p>
+    <h2>Stalls</h2>
+    <div id="stalls"></div>
+    <div class="columns">
+      <section><h2>Workers</h2><ul id="workers"></ul></section>
+      <section><h2>Tasks</h2><ul id="tasks"></ul></section>
+      <section><h2>Events this tick</h2><ul id="events"></ul></section>
+    </div>
+  </div>
+          </details>
+        </div>
+      </section>
+    </div>
+  </div>
+  <p id="error" hidden></p>
+  <script type="module" src="/dist/viewer.js"></script>
+</body>
+</html>

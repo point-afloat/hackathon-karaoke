@@ -1,0 +1,11 @@
+{
+  "name": "@market/viewer",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "vitest",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "serve": "node --import tsx serve.ts"
+  }
+}
