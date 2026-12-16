@@ -17,6 +17,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SHEET = os.path.join(HERE, "source", "Winterliche Pixelart-Ikonen im 3x3-Raster.png")
 OUT = os.path.join(HERE, "ui")
 SIZE = 48
+# two more icons on their own sheet, one row: the wooden horse and the book of stars
+MORE = os.path.join(HERE, "source", "Pixelkunst_ Schaukelpferd und Zauberbuch.png")
+MORE_ITEMS = ["wooden_horse", "book_of_stars"]
 ITEMS = ["mulled_wine", "roasted_almonds", "buche_de_noel", "cheese", "red_scarf", "green_hat", "candle_lantern", "sirius", "polaris"]
 
 
@@ -28,6 +31,17 @@ def main() -> int:
         print(f"expected {len(ITEMS)} icons, found {len(grid)}", file=sys.stderr)
         return 1
     for name, box in zip(ITEMS, grid):
+        longer = max(box[2] - box[0], box[3] - box[1])
+        icon = cut(img, mask, box, SIZE / longer)
+        icon.save(os.path.join(OUT, f"item_{name}.png"), optimize=True)
+        print(f"item_{name}.png {icon.size}")
+    img = Image.open(MORE).convert("RGB")
+    mask, boxes = components(img, merge=20, min_area=900)
+    boxes = sorted(boxes, key=lambda b: b[0])
+    if len(boxes) != len(MORE_ITEMS):
+        print(f"expected {len(MORE_ITEMS)} icons on the second sheet, found {len(boxes)}", file=sys.stderr)
+        return 1
+    for name, box in zip(MORE_ITEMS, boxes):
         longer = max(box[2] - box[0], box[3] - box[1])
         icon = cut(img, mask, box, SIZE / longer)
         icon.save(os.path.join(OUT, f"item_{name}.png"), optimize=True)

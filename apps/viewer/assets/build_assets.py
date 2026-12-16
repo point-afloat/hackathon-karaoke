@@ -243,6 +243,14 @@ def main():
     for index, (name, height) in worn.items():
         sprites[f"worn_{name}"] = cut(img, mask, grid[index], height * SCALE / (grid[index][3] - grid[index][1]))
 
+    # the carried horse and book: one row of two tiny sprites on their own sheet (left to right: horse, book), each at its own height
+    img = Image.open(os.path.join(SRC, "Pixel-Art Schaukelpferd und Buch.png")).convert("RGB")
+    mask, boxes = components(img, merge=20, min_area=900)
+    boxes = sorted(boxes, key=lambda b: b[0])
+    assert len(boxes) == 2, f"expected 2 carried sprites, found {len(boxes)}"
+    for (name, height), b in zip((("wooden_horse", 7), ("book_of_stars", 6)), boxes):
+        sprites[f"worn_{name}"] = cut(img, mask, b, height * SCALE / (b[3] - b[1]))
+
     # tree and decorations
     img = sheets["tree"]
     mask, boxes = components(img, merge=10, min_area=600)

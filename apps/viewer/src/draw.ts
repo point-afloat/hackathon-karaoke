@@ -537,6 +537,7 @@ export function drawWorn(ctx: Ctx, worker: Pick<SceneWorker, "wears" | "sluggish
         break;
       }
       case "wooden_horse": {
+        if (picture(id, side === undefined ? cx + 7 : s > 0 ? cx + 7 : cx - 6, top + Math.round(height * 0.62) + 5)) break;
         // a toy rocking horse carried at the side: a wooden body on two curved rockers, a head with a mane and a tail
         const hand = top + Math.round(height * 0.62);
         const hx = side === undefined ? cx + 4 : s > 0 ? cx + 4 : cx - 8;
@@ -549,6 +550,7 @@ export function drawWorn(ctx: Ctx, worker: Pick<SceneWorker, "wears" | "sluggish
         break;
       }
       case "book_of_stars": {
+        if (picture(id, side === undefined ? cx - 5 : s > 0 ? cx - 4 : cx + 5, top + Math.round(height * 0.55) + 6)) break;
         // a small book held at the other hip from the horse and lantern: a plum cover with a gold star and a cream page edge
         const bx = side === undefined ? cx - 6 : s > 0 ? cx - 5 : cx + 2;
         const by = top + Math.round(height * 0.55);
