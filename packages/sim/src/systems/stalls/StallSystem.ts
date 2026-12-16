@@ -4,8 +4,8 @@ import type { Stall } from "../../types/stall";
 import { POLISH_FACTOR, POLISH_TICKS, REFILL_CHUNK } from "../../types/taskKinds";
 
 // How much stock one visitor buys from a stall in a tick, at the stall's share. Tuned for four elves who should get about one task a
-// minute each: with the opening crowd of 10 visitors the market sells 0.2 units a tick, which is a refill (5 units) every 25 ticks,
-// about 2.4 a minute; the polish, decoration and help tasks bring the rest to about 4 a minute (see taskKinds.ts).
+// minute each: with the opening crowd of 10 visitors the market sells 0.2 units a tick, which is a refill (10 units) every 50 ticks,
+// about 1.2 a minute; the polish, decoration and help tasks bring the rest to about 4 a minute (see taskKinds.ts).
 export const SALE_PER_VISITOR = 0.02;
 
 export class StallSystem {

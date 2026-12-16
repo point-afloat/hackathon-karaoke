@@ -49,13 +49,13 @@ function ctx(stalls: Stall[], tasks: SimTask[] = [], rng: () => number = createR
   return { tick: 0, rng, state };
 }
 
-describe("refills come in chunks of 5 units", () => {
+describe("refills come in chunks of 10 units", () => {
   const producer = new StallTaskProducer();
 
   it("a drained stall asks for several chunks, and for no more while they are open", () => {
     const stalls = [stall(1, 30)];
     const first = producer.produceTasks(ctx(stalls));
-    expect(first).toHaveLength(MAX_OPEN_REFILLS); // 70 units missing: at most five chunks of 5 at a time
+    expect(first).toHaveLength(MAX_OPEN_REFILLS); // 70 units missing: at most five chunks of 10 at a time
     expect(first.every((t) => t.type === "refill" && t.stallId === id(1))).toBe(true);
     expect(producer.produceTasks(ctx(stalls, first))).toEqual([]);
   });
@@ -86,16 +86,16 @@ describe("refills come in chunks of 5 units", () => {
   });
 
   it("once refills are open it keeps asking until the stall is full", () => {
-    expect(producer.produceTasks(ctx([stall(1, 80)], [refill(1, 1)]))).toHaveLength(3); // 20 missing, one chunk open
+    expect(producer.produceTasks(ctx([stall(1, 80)], [refill(1, 1)]))).toHaveLength(1); // 20 missing, one chunk open: one more
   });
 
-  it("a finished chunk adds 5 units, never above the maximum", () => {
-    expect(REFILL_CHUNK).toBe(5);
+  it("a finished chunk adds 10 units, never above the maximum", () => {
+    expect(REFILL_CHUNK).toBe(10);
     const system = new StallSystem();
     const stalls = [stall(1, 55), stall(2, 98)];
     const done = system.applyRefills(stalls, [refill(1, 1), refill(2, 2)]);
     expect(done.map((s) => s.stock)).toEqual([55 + REFILL_CHUNK, 100]);
-    expect(system.applyRefills(stalls, [refill(1, 1), refill(2, 1)])[0]!.stock).toBe(65);
+    expect(system.applyRefills(stalls, [refill(1, 1), refill(2, 1)])[0]!.stock).toBe(75);
   });
 });
 

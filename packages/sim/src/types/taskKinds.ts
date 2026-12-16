@@ -17,7 +17,7 @@ export const STAMINA_REGEN = 0.5;
 
 // A refill brings a stall back by this many units; a stall asks for one task per chunk
 // it is missing, and for at most MAX_OPEN_REFILLS at a time.
-export const REFILL_CHUNK = 5;
+export const REFILL_CHUNK = 10;
 export const MAX_OPEN_REFILLS = 5;
 // A stall only starts asking for refills once its stock (counting refills already asked for) is down to this share of the maximum;
 // once refills are open it keeps asking until it is full again, so the elves refill in rounds and not for every few units sold.

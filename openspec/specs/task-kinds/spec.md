@@ -1,20 +1,20 @@
 # task-kinds Specification
 
 ## Purpose
-Tasks come in kinds with a value. Stalls ask for refills in chunks of 5 units, and finished tasks pay coins.
+Tasks come in kinds with a value. Stalls ask for refills in chunks of 10 units, and finished tasks pay coins.
 
 ## Requirements
 
-### Requirement: Refills come in chunks of 5 units
-A stall SHALL ask for one refill task per 5 missing units: while the units missing from the stall's maximum minus 5 units for each of its open refill tasks is at least 5, and the stall has fewer than 5 open refill tasks, the stall producer SHALL create one more refill task. A finished refill task SHALL add 5 units to its stall, never above the maximum.
+### Requirement: Refills come in chunks of 10 units
+A stall SHALL ask for one refill task per 10 missing units: while the units missing from the stall's maximum minus 10 units for each of its open refill tasks is at least 10, and the stall has fewer than 5 open refill tasks, the stall producer SHALL create one more refill task. A finished refill task SHALL add 10 units to its stall, never above the maximum.
 
 #### Scenario: A drained stall asks for several chunks
 - **WHEN** a stall with maximum 100 is at 80 units and has no open refill task
-- **THEN** 4 refill tasks are created, and no more while they are open
+- **THEN** 2 refill tasks are created, and no more while they are open
 
-#### Scenario: A chunk adds 5
+#### Scenario: A chunk adds 10
 - **WHEN** a refill task for a stall at 55 units finishes
-- **THEN** the stall has 60 units
+- **THEN** the stall has 65 units
 
 #### Scenario: The cap
 - **WHEN** a stall is empty
